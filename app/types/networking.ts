@@ -20,7 +20,25 @@ export interface LobbySlot {
   aiDifficulty: AIDifficulty
   ready: boolean
   connected: boolean
+  reserved?: boolean
   lastSeenAt: number
+}
+
+export interface TradeChatMessage {
+  id: string
+  fromPlayerId: string
+  toPlayerId: string
+  senderName: string
+  text: string
+  timestamp: number
+}
+
+export interface LateJoinRequestNotice {
+  requestId: string
+  peerId: string
+  username: string
+  requestedMode: 'play' | 'spectate'
+  timestamp: number
 }
 
 export interface LobbyState {

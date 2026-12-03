@@ -181,7 +181,7 @@ onUnmounted(() => {
             ? 'w-44 h-44 sm:w-48 sm:h-48'
             : 'w-28 h-28 sm:w-32 sm:h-32'
       "
-      title="Drag to rotate 3D token"
+      title="Jerr b souris bach tdewer 3D"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
@@ -196,8 +196,8 @@ onUnmounted(() => {
     <div v-if="showControls" class="flex items-center gap-1.5">
       <button
         type="button"
-        title="Rotate Left"
-        aria-label="Rotate token left"
+        title="Dwer l lissar"
+        aria-label="Dwer l lissar"
         class="w-7 h-7 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-cream-white hover:text-golden-yellow flex items-center justify-center"
         @click="nudgeRotation(-0.6)"
       >
@@ -205,18 +205,18 @@ onUnmounted(() => {
       </button>
       <button
         type="button"
-        :title="autoSpin ? 'Pause Spin' : '360° Auto-Spin'"
+        :title="autoSpin ? 'W9ef doran' : 'Ch3el doran'"
         class="px-2.5 h-7 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-[11px] font-label text-golden-yellow flex items-center gap-1"
         @click="autoSpin = !autoSpin"
       >
         <Pause v-if="autoSpin" class="w-3 h-3" />
         <Play v-else class="w-3 h-3" />
-        <span>Spin</span>
+        <span>Dwer</span>
       </button>
       <button
         type="button"
-        title="Rotate Right"
-        aria-label="Rotate token right"
+        title="Dwer l limen"
+        aria-label="Dwer l limen"
         class="w-7 h-7 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-cream-white hover:text-golden-yellow flex items-center justify-center"
         @click="nudgeRotation(0.6)"
       >

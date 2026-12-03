@@ -24,7 +24,7 @@ export async function runCardAnimation(
 
   animationPresentation.bannerToast = {
     id: event.eventId,
-    text: `${isChance ? 'Chance' : 'Community Chest'}: ${event.cardTitle ?? 'Card Drawn'}`,
+    text: `${isChance ? 'Zher' : 'Sando9 lmfaja2at'}: ${event.cardTitle ?? 'Wer9a jdida'}`,
     tone: event.cardTone === 'penalty' ? 'red' : event.cardTone === 'reward' ? 'emerald' : 'blue',
   }
 }

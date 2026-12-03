@@ -1,8 +1,9 @@
 import type Peer from 'peerjs'
 import type { DataConnection } from 'peerjs'
 import { CHARACTERS } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import type { GameAction, GameState, TokenId } from '~/types/game'
-import type { LobbyState } from '~/types/networking'
+import type { LateJoinRequestNotice, LobbyState, TradeChatMessage } from '~/types/networking'
 import { applyAction } from '~/engine/gameEngine'
 import { attachMessageListener, createPeerInstance, sendTypedMessage, type IceServerConfig } from '~/networking/peerClient'
 import type { NetworkMessage } from '~/networking/protocol'
@@ -32,12 +33,15 @@ export interface HostCallbacks {
   onGameStateChanged: (state: GameState) => void
   onGuestDisconnected: (playerId: string, playerName: string) => void
   onGuestReconnected: (playerId: string, playerName: string) => void
+  onTradeChat?: (msg: TradeChatMessage) => void
+  onLateJoinRequested?: (req: LateJoinRequestNotice) => void
   onStatusChanged: (status: 'connecting' | 'connected' | 'disconnected' | 'error', error?: string) => void
 }
 
 export class HostManager {
   private peer: Peer | null = null
   private connections = new Map<string, AuthenticatedPeer>() // key = remote peerId
+  private pendingLatePeers = new Map<string, { conn: DataConnection; username: string; preferredCharacter?: LobbyState['slots'][0]['characterId']; preferredToken?: TokenId }>()
   private rateLimiter = new PeerRateLimiter(40, 2000)
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null
   private destroyed = false
@@ -57,7 +61,7 @@ export class HostManager {
     this.destroyed = false
     this.callbacks.onStatusChanged('connecting')
 
-    const cleanName = sanitizeUsername(params.hostName) || 'Host'
+    const cleanName = sanitizeUsername(params.hostName) || DARIJA.multiplayer.host
     const hostPlayerId = generateSecureId('host')
 
     let created: { peer: Peer; id: string } | null = null
@@ -74,7 +78,7 @@ export class HostManager {
         const msg = err instanceof Error ? err.message : String(err)
         if (attempt === 4 || (!msg.includes('unavailable-id') && !msg.includes('taken'))) {
           if (attempt === 4) {
-            this.callbacks.onStatusChanged('error', `Could not open room: ${msg}`)
+            this.callbacks.onStatusChanged('error', `Ma t9derch tfet7 room: ${msg}`)
             throw err
           }
         }
@@ -107,15 +111,14 @@ export class HostManager {
     if (!this.peer) return
 
     this.peer.on('connection', (conn) => {
-      conn.on('open', () => {
-        attachMessageListener(
-          conn,
-          (msg) => this.handleIncomingMessage(conn, msg),
-          () => {
-            // Silently ignore malformed packets after rate-limit check
-          },
-        )
-      })
+      // Attach immediately before 'open' so early packets arriving right as the channel opens are never dropped.
+      attachMessageListener(
+        conn,
+        (msg) => this.handleIncomingMessage(conn, msg),
+        (reason) => {
+          console.warn('[HostManager] Dropped invalid network packet:', reason)
+        },
+      )
 
       conn.on('close', () => {
         this.handleConnectionClosed(conn.peer)
@@ -134,7 +137,7 @@ export class HostManager {
 
     this.peer.on('disconnected', () => {
       if (this.destroyed) return
-      this.callbacks.onStatusChanged('disconnected', 'Disconnected from PeerJS signaling server.')
+      this.callbacks.onStatusChanged('disconnected', 'T9te3 l-itissal m3a PeerJS.')
       try {
         this.peer?.reconnect()
       } catch {
@@ -281,6 +284,35 @@ export class HostManager {
         )
         break
       }
+
+      case 'TRADE_CHAT': {
+        if (msg.fromPlayerId !== auth.playerId) return
+        const chatMsg: TradeChatMessage = {
+          id: msg.id,
+          fromPlayerId: msg.fromPlayerId,
+          toPlayerId: msg.toPlayerId,
+          senderName: msg.senderName,
+          text: msg.text,
+          timestamp: msg.timestamp,
+        }
+        this.deliverTradeChat(chatMsg)
+        break
+      }
+    }
+  }
+
+  public deliverTradeChat(chatMsg: TradeChatMessage): void {
+    if (!this.lobby) return
+    if (chatMsg.toPlayerId === this.lobby.hostPlayerId || chatMsg.fromPlayerId === this.lobby.hostPlayerId) {
+      this.callbacks.onTradeChat?.(chatMsg)
+    }
+    for (const auth of this.connections.values()) {
+      if ((auth.playerId === chatMsg.toPlayerId || auth.playerId === chatMsg.fromPlayerId) && auth.connection.open) {
+        sendTypedMessage(auth.connection, {
+          type: 'TRADE_CHAT',
+          ...chatMsg,
+        })
+      }
     }
   }
 
@@ -292,7 +324,7 @@ export class HostManager {
       sendTypedMessage(conn, {
         type: 'JOIN_REJECTED',
         code: 'INVALID_ROOM',
-        reason: 'Room code does not match this host.',
+        reason: 'Code dyal room ma kaynch.',
       })
       return
     }
@@ -302,9 +334,61 @@ export class HostManager {
       sendTypedMessage(conn, {
         type: 'JOIN_REJECTED',
         code: 'BAD_USERNAME',
-        reason: nameCheck.reason ?? 'Please enter a valid player name.',
+        reason: nameCheck.reason ?? DARIJA.validation.emptyName,
       })
       return
+    }
+
+    if (this.lobby.status === 'in_game' && this.gameState) {
+      if (msg.lateJoinMode === 'spectate') {
+        const specId = generateSecureId('spec')
+        this.connections.set(conn.peer, {
+          playerId: specId,
+          reconnectToken: generateSecureId('rtok'),
+          connection: conn,
+          lastPongAt: Date.now(),
+        })
+        sendTypedMessage(conn, {
+          type: 'SPECTATE_ACCEPTED',
+          playerId: specId,
+          lobby: this.lobby,
+          state: this.gameState,
+        })
+        return
+      }
+      if (msg.lateJoinMode === 'play') {
+        const hasSpace = this.lobby.slots.some(
+          (s) => s.seatIndex < this.lobby!.maxPlayers && s.playerId === null && !s.reserved,
+        )
+        if (!hasSpace) {
+          sendTypedMessage(conn, {
+            type: 'JOIN_REJECTED',
+            code: 'ROOM_FULL',
+            reason: DARIJA.multiplayer.roomFull,
+          })
+          return
+        }
+        const requestId = generateSecureId('lj')
+        this.pendingLatePeers.set(requestId, {
+          conn,
+          username: nameCheck.sanitized,
+          preferredCharacter: msg.preferredCharacter,
+          preferredToken: msg.preferredToken,
+        })
+        sendTypedMessage(conn, {
+          type: 'LATE_JOIN_PENDING',
+          roomCode: this.lobby.roomCode,
+          message: DARIJA.multiplayer.waitingHostApproval,
+        })
+        this.callbacks.onLateJoinRequested?.({
+          requestId,
+          peerId: conn.peer,
+          username: nameCheck.sanitized,
+          requestedMode: 'play',
+          timestamp: Date.now(),
+        })
+        return
+      }
     }
 
     const added = addHumanToLobby(this.lobby, {
@@ -342,6 +426,107 @@ export class HostManager {
     this.broadcastLobby()
   }
 
+  public resolveLateJoinRequest(requestId: string, decision: 'accept' | 'spectate' | 'decline'): void {
+    const req = this.pendingLatePeers.get(requestId)
+    this.pendingLatePeers.delete(requestId)
+    if (!req || !req.conn.open || !this.lobby || !this.gameState) return
+
+    if (decision === 'decline') {
+      sendTypedMessage(req.conn, {
+        type: 'JOIN_REJECTED',
+        code: 'ALREADY_STARTED',
+        reason: 'Mol room ma9belch talab dyal dokhol.',
+      })
+      return
+    }
+
+    if (decision === 'spectate') {
+      const specId = generateSecureId('spec')
+      this.connections.set(req.conn.peer, {
+        playerId: specId,
+        reconnectToken: generateSecureId('rtok'),
+        connection: req.conn,
+        lastPongAt: Date.now(),
+      })
+      sendTypedMessage(req.conn, {
+        type: 'SPECTATE_ACCEPTED',
+        playerId: specId,
+        lobby: this.lobby,
+        state: this.gameState,
+      })
+      return
+    }
+
+    const openSlot = this.lobby.slots.find(
+      (s) => s.seatIndex < this.lobby!.maxPlayers && s.playerId === null && !s.reserved,
+    )
+    if (!openSlot) {
+      sendTypedMessage(req.conn, {
+        type: 'JOIN_REJECTED',
+        code: 'ROOM_FULL',
+        reason: DARIJA.multiplayer.roomFull,
+      })
+      return
+    }
+
+    const playerId = generateSecureId('p')
+    const charId = findAvailableCharacter(this.lobby, req.preferredCharacter ?? undefined)
+    const tokenId = findAvailableToken(this.lobby, req.preferredToken ?? CHARACTERS[charId].defaultTokenId)
+    const reconnectToken = generateSecureId('rtok')
+
+    openSlot.playerId = playerId
+    openSlot.peerId = req.conn.peer
+    openSlot.name = req.username
+    openSlot.characterId = charId
+    openSlot.tokenId = tokenId
+    openSlot.isHost = false
+    openSlot.isAI = false
+    openSlot.ready = true
+    openSlot.connected = true
+    openSlot.lastSeenAt = Date.now()
+
+    this.gameState.players.push({
+      id: playerId,
+      name: req.username,
+      characterId: charId,
+      tokenId,
+      color: CHARACTERS[charId].colorHex,
+      isAI: false,
+      cash: this.gameState.rules.startingCash,
+      position: 0,
+      inJail: false,
+      jailTurns: 0,
+      jailFreeCards: 0,
+      consecutiveDoubles: 0,
+      bankrupt: false,
+      connected: true,
+      seatIndex: this.gameState.players.length,
+    })
+    this.gameState.stateVersion += 1
+
+    this.connections.set(req.conn.peer, {
+      playerId,
+      reconnectToken,
+      connection: req.conn,
+      lastPongAt: Date.now(),
+    })
+
+    sendTypedMessage(req.conn, {
+      type: 'JOIN_ACCEPTED',
+      playerId,
+      reconnectToken,
+      lobby: this.lobby,
+    })
+    sendTypedMessage(req.conn, {
+      type: 'GAME_STARTED',
+      state: this.gameState,
+    })
+
+    this.broadcastLobby()
+    this.broadcastGameState()
+    this.callbacks.onGameStateChanged(deepClone(this.gameState))
+  }
+
   private handleReconnectRequest(
     conn: DataConnection,
     msg: Extract<NetworkMessage, { type: 'RECONNECT_REQUEST' }>,
@@ -350,7 +535,7 @@ export class HostManager {
       sendTypedMessage(conn, {
         type: 'JOIN_REJECTED',
         code: 'INVALID_ROOM',
-        reason: 'Room is no longer active.',
+        reason: 'Code dyal room ma b9ach khdam.',
       })
       return
     }
@@ -370,7 +555,7 @@ export class HostManager {
       sendTypedMessage(conn, {
         type: 'JOIN_REJECTED',
         code: 'INVALID_ROOM',
-        reason: 'Reconnection credentials expired or invalid.',
+        reason: 'Ma b9atch sela7iya dyal l-reconnection.',
       })
       return
     }
@@ -449,7 +634,7 @@ export class HostManager {
         sendTypedMessage(auth.connection, {
           type: 'JOIN_REJECTED',
           code: 'KICKED',
-          reason: 'Removed from lobby by host.',
+          reason: 'Khrejk Mol room mn salon.',
         })
         auth.connection.close()
         this.connections.delete(peerId)
@@ -465,7 +650,7 @@ export class HostManager {
     slot.isAI = false
     slot.ready = false
     slot.connected = false
-    this.broadcast({ type: 'PLAYER_LEFT', playerId, reason: 'Removed by host' })
+    this.broadcast({ type: 'PLAYER_LEFT', playerId, reason: 'Khrejo Mol room' })
     this.broadcastLobby()
   }
 
@@ -476,8 +661,8 @@ export class HostManager {
     player.isAI = true
     player.aiDifficulty = this.lobby.aiDifficulty
     player.connected = true
-    if (!player.name.includes('(AI)')) {
-      player.name = `${player.name.slice(0, 15)} (AI)`
+    if (!player.name.includes('(Bot)')) {
+      player.name = `${player.name.slice(0, 14)} (Bot)`
     }
     const slot = this.lobby.slots.find((s) => s.playerId === playerId)
     if (slot) {
@@ -493,7 +678,7 @@ export class HostManager {
     action: GameAction,
     sourceConn?: DataConnection,
   ): { accepted: boolean; reason?: string } {
-    if (!this.gameState) return { accepted: false, reason: 'Game has not started.' }
+    if (!this.gameState) return { accepted: false, reason: 'L3ba mazal ma bdat.' }
 
     const result = applyAction(this.gameState, action)
     if (!result.accepted) {
@@ -501,7 +686,7 @@ export class HostManager {
         sendTypedMessage(sourceConn, {
           type: 'ACTION_REJECTED',
           actionId: action.actionId,
-          reason: result.reason ?? 'Action rejected.',
+          reason: result.reason ?? 'Had l7araka ma m9boulach.',
           currentStateVersion: this.gameState.stateVersion,
         })
       }

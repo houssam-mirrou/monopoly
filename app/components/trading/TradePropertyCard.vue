@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { BOARD_SPACES, COLOR_GROUP_META } from '~/data/board'
+import { DARIJA } from '~/data/i18n'
 import { calculateRent } from '~/engine/boardEngine'
 import type { GameState, PlayerState, PropertyState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import { Train, Zap, Droplets, Building2, CheckCircle2, Lock, Home } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -37,10 +39,10 @@ const headerClass = computed(() => {
 })
 
 const groupTag = computed(() => {
-  if (groupMeta.value) return groupMeta.value.label.replace(' District', '')
-  if (space.value.type === 'railroad') return 'Transit Line'
-  if (space.value.id === 12) return 'Electric Utility'
-  return 'Water Utility'
+  if (groupMeta.value) return groupMeta.value.label
+  if (space.value.type === 'railroad') return 'Gare'
+  if (space.value.id === 12) return 'Charika Do'
+  return 'Charika Lma'
 })
 </script>
 
@@ -49,7 +51,7 @@ const groupTag = computed(() => {
     type="button"
     :data-testid="`trade-prop-card-${space.id}`"
     :disabled="disabled || readonly"
-    :title="disabled ? disabledReason : `${space.name} — Value $${estimatedAssetValue}`"
+    :title="disabled ? disabledReason : `${space.name} — ${formatDH(estimatedAssetValue)}`"
     class="group relative w-full text-left rounded-lg overflow-hidden transition-all duration-150 flex flex-col border-2 shadow-md"
     :class="[
       selected
@@ -76,7 +78,7 @@ const groupTag = computed(() => {
         <span
           class="w-2.5 h-2.5 rounded-full border border-cream-white shadow-sm"
           :style="{ backgroundColor: owner.color }"
-          :title="`Owned by ${owner.name}`"
+          :title="`${DARIJA.gameplay.owner}: ${owner.name}`"
         />
         <CheckCircle2 v-if="selected" class="w-4 h-4 text-emerald-green fill-cream-white" />
       </div>
@@ -92,20 +94,20 @@ const groupTag = computed(() => {
           {{ groupTag }}
         </span>
         <span class="font-mono font-bold tabular-nums" :class="disabled ? 'text-dark-on-surface-variant' : 'text-deep-navy'">
-          ${{ space.price }}
+          {{ formatDH(space.price ?? 0) }}
         </span>
       </div>
 
       <div class="flex items-center justify-between gap-1">
         <span :class="disabled ? 'text-dark-on-surface-variant' : 'text-light-on-surface-variant'">
-          Rent: <strong class="font-mono">${{ currentRent }}</strong>
+          {{ DARIJA.gameplay.rent }}: <strong class="font-mono">{{ formatDH(currentRent) }}</strong>
         </span>
 
         <span
           v-if="propertyState.mortgaged"
           class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-vibrant-red text-white font-label text-[9px] uppercase"
         >
-          <Lock class="w-2.5 h-2.5" /> MORT
+          <Lock class="w-2.5 h-2.5" /> {{ DARIJA.gameplay.mortgagedTag }}
         </span>
         <span
           v-else-if="propertyState.hasHotel"
@@ -117,13 +119,9 @@ const groupTag = computed(() => {
           v-else-if="propertyState.houses > 0"
           class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-green text-white font-label text-[9px]"
         >
-          <Home class="w-2.5 h-2.5" /> {{ propertyState.houses }}H
+          <Home class="w-2.5 h-2.5" /> {{ propertyState.houses }}D
         </span>
       </div>
-
-      <p v-if="disabled && disabledReason" class="text-[9px] font-label text-vibrant-red leading-tight mt-0.5">
-        {{ disabledReason }}
-      </p>
     </div>
   </button>
 </template>

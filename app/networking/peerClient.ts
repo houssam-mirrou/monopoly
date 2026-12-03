@@ -57,7 +57,9 @@ export function createPeerInstance(
 export function sendTypedMessage(conn: DataConnection, message: NetworkMessage): boolean {
   if (!conn.open) return false
   try {
-    conn.send(message)
+    // Strip undefined keys before PeerJS BinaryPack serializes them as null
+    const cleanPayload = JSON.parse(JSON.stringify(message))
+    conn.send(cleanPayload)
     return true
   } catch {
     return false

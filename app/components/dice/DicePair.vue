@@ -41,7 +41,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex items-center gap-2" :aria-label="`Dice showing ${die1} and ${die2}`">
+  <div class="flex items-center gap-2" :aria-label="`Zher: ${die1} o ${die2}`">
     <div
       v-for="(val, idx) in [die1, die2]"
       :key="idx"

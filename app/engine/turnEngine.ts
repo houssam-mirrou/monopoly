@@ -2,6 +2,7 @@ import { BOARD_SPACES } from '~/data/board'
 import { CHANCE_CARDS } from '~/data/chanceCards'
 import { COMMUNITY_CARDS } from '~/data/communityCards'
 import type { GameCard, GameState, TurnPhase } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import {
   calculateRent,
   canBuildHouseOnSpace,
@@ -84,7 +85,7 @@ export function movePlayerToSpace(
       actorId: playerId,
       icon: 'monetization_on',
       tone: 'gain',
-      text: `${player.name} ${targetSpaceId === 0 ? 'landed on' : 'passed'} GO and collected +$${goAmount}!`,
+      text: `${player.name}: Dwezti mn départ, khditi ${formatDH(goAmount)}.`,
     })
   }
 
@@ -118,7 +119,7 @@ export function resolveLandedSpace(
       actorId: playerId,
       icon: 'visibility',
       tone: 'info',
-      text: `${player.name} is Just Visiting Empire Jail.`,
+      text: `${player.name} ghir f ziyara f L7ebs.`,
     })
     state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
     return
@@ -139,7 +140,7 @@ export function resolveLandedSpace(
         actorId: playerId,
         icon: 'celebration',
         tone: 'gain',
-        text: `${player.name} claimed the Free Parking Jackpot of +$${pot}!`,
+        text: `${player.name} rbe7 l-jackpot dyal Parking fabor (+${formatDH(pot)})!`,
       })
     } else {
       emitVisualEvent(state, {
@@ -152,7 +153,7 @@ export function resolveLandedSpace(
         actorId: playerId,
         icon: 'local_parking',
         tone: 'info',
-        text: `${player.name} rested at Free Parking.`,
+        text: `${player.name} rta7 f Parking fabor.`,
       })
     }
     state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
@@ -160,7 +161,7 @@ export function resolveLandedSpace(
   }
 
   if (space.type === 'goto_jail') {
-    sendPlayerToJail(state, playerId, 'Landed on Go To Jail')
+    sendPlayerToJail(state, playerId, 'W9ef f Sir l7ebs')
     state.phase = 'MANAGEMENT'
     return
   }
@@ -180,7 +181,7 @@ export function resolveLandedSpace(
         actorId: playerId,
         icon: 'receipt_long',
         tone: 'loss',
-        text: `${player.name} paid $${tax} for ${space.name}.`,
+        text: `${player.name} khless ${formatDH(tax)} dyal ${space.name}.`,
       })
       state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
     }
@@ -203,7 +204,7 @@ export function resolveLandedSpace(
       actorId: playerId,
       icon: 'style',
       tone: 'info',
-      text: `${player.name} drew ${space.type === 'chance' ? 'Chance' : 'Community Chest'}: "${card.title}".`,
+      text: `${player.name} jbed ${space.type === 'chance' ? 'Zher' : 'Sando9 lmfaja2at'}: "${card.title}".`,
     })
     return
   }
@@ -230,7 +231,7 @@ export function resolveLandedSpace(
       actorId: playerId,
       icon: 'domain',
       tone: 'info',
-      text: `${space.name} is mortgaged—no rent owed!`,
+      text: `${space.name} mrhoun — bsa7tek ma tkhless walo!`,
     })
     state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
     return
@@ -238,7 +239,7 @@ export function resolveLandedSpace(
 
   const owner = getPlayer(state, prop.ownerId)
   const rent = calculateRent(state, space.id, diceTotal, rentMultiplier)
-  const paid = chargePlayerOrCreateDebt(state, playerId, owner.id, rent, `Rent on ${space.name}`)
+  const paid = chargePlayerOrCreateDebt(state, playerId, owner.id, rent, `Kra dyal ${space.name}`)
   if (paid) {
     emitVisualEvent(state, {
       type: 'RENT_PAID',
@@ -251,7 +252,7 @@ export function resolveLandedSpace(
       actorId: playerId,
       icon: 'payments',
       tone: 'loss',
-      text: `${player.name} paid $${rent} rent to ${owner.name} for ${space.name}.`,
+      text: `${player.name} khless ${formatDH(rent)} dyal lkra l ${owner.name} (${space.name}).`,
     })
     state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
   }
@@ -274,7 +275,7 @@ export function applyDrawnCard(state: GameState): void {
         actorId: playerId,
         icon: 'monetization_on',
         tone: 'gain',
-        text: `${player.name} collected +$${amount} (${card.title}).`,
+        text: `${player.name} rbe7 ${formatDH(amount, { signed: true })} (${card.title}).`,
       })
       state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
       break
@@ -287,7 +288,7 @@ export function applyDrawnCard(state: GameState): void {
           actorId: playerId,
           icon: 'payments',
           tone: 'loss',
-          text: `${player.name} paid $${amount} (${card.title}).`,
+          text: `${player.name} khless ${formatDH(amount)} (${card.title}).`,
         })
         state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
       }
@@ -299,7 +300,7 @@ export function applyDrawnCard(state: GameState): void {
         actorId: playerId,
         icon: 'key',
         tone: 'gain',
-        text: `${player.name} kept a Get Out of Jail Free card.`,
+        text: `${player.name} khda wer9a dyal l5roj mn l7ebs!`,
       })
       state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
       break
@@ -345,7 +346,7 @@ export function applyDrawnCard(state: GameState): void {
         actorId: playerId,
         icon: 'directions_walk',
         tone: 'info',
-        text: `${player.name} moved back ${steps} spaces to ${BOARD_SPACES[target]?.name}.`,
+        text: `${player.name} rje3 ${steps} khatawat l lor l ${BOARD_SPACES[target]?.name}.`,
       })
       resolveLandedSpace(state, playerId, diceTotal)
       break
@@ -372,7 +373,7 @@ export function applyDrawnCard(state: GameState): void {
             actorId: playerId,
             icon: 'construction',
             tone: 'loss',
-            text: `${player.name} paid $${total} for building repairs.`,
+            text: `${player.name} khless ${formatDH(total)} dyal isla7at.`,
           })
           state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
         }
@@ -381,7 +382,7 @@ export function applyDrawnCard(state: GameState): void {
           actorId: playerId,
           icon: 'construction',
           tone: 'info',
-          text: `${player.name} had no buildings—$0 repair cost!`,
+          text: `${player.name} ma 3ndouch dyor — 0 DH dyal l-isla7at!`,
         })
         state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
       }
@@ -401,7 +402,7 @@ export function applyDrawnCard(state: GameState): void {
         actorId: playerId,
         icon: 'celebration',
         tone: 'gain',
-        text: `${player.name} collected $${total} from rivals (${card.title}).`,
+        text: `${player.name} jme3 ${formatDH(total)} mn s7abo (${card.title}).`,
       })
       state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
       break
@@ -417,7 +418,7 @@ export function applyDrawnCard(state: GameState): void {
           actorId: playerId,
           icon: 'payments',
           tone: 'loss',
-          text: `${player.name} paid $${amount} to each rival ($${total} total).`,
+          text: `${player.name} 3ta ${formatDH(amount)} l kol wa7ed (${formatDH(total)} f lmjmou3).`,
         })
         state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
       } else {
@@ -468,7 +469,7 @@ export function advanceTurn(state: GameState): void {
     actorId: nextPlayer.id,
     icon: 'arrow_forward',
     tone: 'info',
-    text: `Round ${state.round}: ${nextPlayer.name}'s turn.`,
+    text: `Dawra ${state.round}: Daba nobet ${nextPlayer.name}!`,
   })
 }
 

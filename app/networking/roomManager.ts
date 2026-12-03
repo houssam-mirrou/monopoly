@@ -1,4 +1,5 @@
 import { CHARACTERS, CHARACTER_LIST } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import { TOKEN_LIST } from '~/data/tokens'
 import type { AIDifficulty, CharacterId, HouseRules, TokenId } from '~/types/game'
 import type { LobbySlot, LobbyState } from '~/types/networking'
@@ -59,6 +60,7 @@ export function createInitialLobbyState(params: {
       aiDifficulty: 'normal',
       ready: false,
       connected: false,
+      reserved: false,
       lastSeenAt: 0,
     }
   })
@@ -138,27 +140,27 @@ export function addHumanToLobby(
   | { ok: true; slot: LobbySlot }
   | { ok: false; code: 'ROOM_FULL' | 'ALREADY_STARTED' | 'DUPLICATE_NAME'; reason: string } {
   if (lobby.status !== 'lobby') {
-    return { ok: false, code: 'ALREADY_STARTED', reason: 'This match has already started.' }
+    return { ok: false, code: 'ALREADY_STARTED', reason: 'L3ba rah bdat deja.' }
   }
 
   if (isNameTakenInLobby(lobby, params.username)) {
     return {
       ok: false,
       code: 'DUPLICATE_NAME',
-      reason: `The name "${params.username}" is already taken in this room. Please choose another name.`,
+      reason: DARIJA.validation.duplicateName(params.username),
     }
   }
 
-  const activeCount = lobby.slots.filter((s) => s.playerId !== null).length
+  const activeCount = lobby.slots.filter((s) => s.playerId !== null || s.reserved).length
   if (activeCount >= lobby.maxPlayers) {
-    return { ok: false, code: 'ROOM_FULL', reason: 'Room is full.' }
+    return { ok: false, code: 'ROOM_FULL', reason: DARIJA.multiplayer.roomFull }
   }
 
   const openSlot = lobby.slots.find(
-    (s) => s.seatIndex < lobby.maxPlayers && s.playerId === null,
+    (s) => s.seatIndex < lobby.maxPlayers && s.playerId === null && !s.reserved,
   )
   if (!openSlot) {
-    return { ok: false, code: 'ROOM_FULL', reason: 'No open player slots available.' }
+    return { ok: false, code: 'ROOM_FULL', reason: DARIJA.multiplayer.roomFull }
   }
 
   const playerId = generateSecureId('p')
@@ -191,18 +193,18 @@ export function addAISlotToLobby(
   const charId = findAvailableCharacter(lobby)
   const tokenId = findAvailableToken(lobby, CHARACTERS[charId].defaultTokenId)
   const charNames: Record<CharacterId, string> = {
-    businessman: 'Arthur (AI)',
-    engineer: 'Maya (AI)',
-    hacker: 'Zero (AI)',
-    investor: 'Victoria (AI)',
-    explorer: 'Leo (AI)',
-    architect: 'Julian (AI)',
-    racer: 'Marco (AI)',
-    royal: 'Aurelia (AI)',
-    captain: 'Morgan (AI)',
-    magician: 'Dante (AI)',
-    chef: 'Pierre (AI)',
-    astronaut: 'Nova (AI)',
+    businessman: 'Karim (Bot)',
+    engineer: 'Youssef (Bot)',
+    hacker: 'Amine (Bot)',
+    investor: 'Salma (Bot)',
+    explorer: 'Mehdi (Bot)',
+    architect: 'Nadia (Bot)',
+    racer: 'Oussama (Bot)',
+    royal: 'Kenza (Bot)',
+    captain: 'Tarik (Bot)',
+    magician: 'Ziad (Bot)',
+    chef: 'Rania (Bot)',
+    astronaut: 'Sami (Bot)',
   }
   slot.playerId = generateSecureId('ai')
   slot.peerId = null
@@ -215,6 +217,7 @@ export function addAISlotToLobby(
   slot.aiDifficulty = difficulty
   slot.ready = true
   slot.connected = true
+  slot.reserved = false
   slot.lastSeenAt = Date.now()
   return true
 }
@@ -222,11 +225,11 @@ export function addAISlotToLobby(
 export function canStartLobbyMatch(lobby: LobbyState): { allowed: boolean; reason?: string } {
   const occupied = lobby.slots.filter((s) => s.playerId !== null)
   if (occupied.length < 2) {
-    return { allowed: false, reason: 'Need at least 2 players (human or AI) to start.' }
+    return { allowed: false, reason: 'Khass 3la l2a9al 2 l3aba (nas wla botat) bach tbda l3ba.' }
   }
   const unreadyHuman = occupied.find((s) => !s.isAI && !s.isHost && !s.ready)
   if (unreadyHuman) {
-    return { allowed: false, reason: `Waiting for ${unreadyHuman.name} to mark Ready.` }
+    return { allowed: false, reason: `Kantsenaw ${unreadyHuman.name} yclicki 3la Wajed.` }
   }
   return { allowed: true }
 }

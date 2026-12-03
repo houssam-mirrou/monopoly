@@ -14,6 +14,7 @@ onMounted(() => {
 
 <template>
   <div
+    dir="ltr"
     :class="[
       'min-h-screen w-full bg-deep-navy text-cream-white font-body antialiased',
       settingsStore.reducedMotion ? 'reduced-motion' : '',

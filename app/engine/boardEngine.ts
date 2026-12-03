@@ -1,4 +1,5 @@
 import { BOARD_SPACES, COLOR_GROUP_META, RAILROAD_IDS, UTILITY_IDS } from '~/data/board'
+import { DARIJA } from '~/data/i18n'
 import type { BoardSpace, GameState, PropertyColor, PropertyState } from '~/types/game'
 
 export function getBoardSpace(spaceId: number): BoardSpace {
@@ -59,22 +60,22 @@ export function canBuildHouseOnSpace(
   const player = state.players.find((p) => p.id === playerId)
 
   if (!space || !prop || !player) {
-    return { allowed: false, reason: 'Invalid property or player.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.invalidPropertyOrPlayer }
   }
   if (space.type !== 'property' || !space.colorGroup || !space.houseCost) {
-    return { allowed: false, reason: 'Buildings can only be placed on street properties.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.streetsOnly }
   }
   if (prop.ownerId !== playerId) {
-    return { allowed: false, reason: 'You do not own this property.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.notOwner }
   }
   if (!playerOwnsColorGroup(state, playerId, space.colorGroup)) {
-    return { allowed: false, reason: 'You must own the entire color group first.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.needFullColorGroup }
   }
   if (groupHasAnyMortgaged(state, space.colorGroup)) {
-    return { allowed: false, reason: 'Cannot build while any property in this group is mortgaged.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.mortgagedInGroup }
   }
   if (prop.hasHotel) {
-    return { allowed: false, reason: 'This property already has a hotel.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.alreadyHasHotel }
   }
 
   const currentLevel = getGroupBuildingLevel(prop)
@@ -83,20 +84,20 @@ export function canBuildHouseOnSpace(
   )
   const minLevel = Math.min(...groupLevels)
   if (currentLevel > minLevel) {
-    return { allowed: false, reason: 'Houses must be built evenly across the color group.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.buildEvenly }
   }
 
   const isHotelUpgrade = prop.houses === 4
   if (isHotelUpgrade) {
     if (state.bankHotels < 1) {
-      return { allowed: false, reason: 'No hotels remaining in the bank.' }
+      return { allowed: false, reason: DARIJA.constructionErrors.bankOutOfHotels }
     }
   } else if (state.bankHouses < 1) {
-    return { allowed: false, reason: 'No houses remaining in the bank.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.bankOutOfHouses }
   }
 
   if (player.cash < space.houseCost) {
-    return { allowed: false, reason: 'Insufficient cash to build.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.notEnoughMoney }
   }
 
   return { allowed: true, cost: space.houseCost, isHotelUpgrade }
@@ -110,24 +111,24 @@ export function canSellHouseOnSpace(
   const space = BOARD_SPACES[spaceId]
   const prop = state.properties[spaceId]
   if (!space || !prop || space.type !== 'property' || !space.colorGroup || !space.houseCost) {
-    return { allowed: false, reason: 'Invalid property.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.invalidPropertyOrPlayer }
   }
   if (prop.ownerId !== playerId) {
-    return { allowed: false, reason: 'You do not own this property.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.notOwner }
   }
   const currentLevel = getGroupBuildingLevel(prop)
   if (currentLevel <= 0) {
-    return { allowed: false, reason: 'No buildings to sell on this property.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.noBuildingsToSell }
   }
   const groupLevels = getGroupSpaceIds(space.colorGroup).map((id) =>
     getGroupBuildingLevel(state.properties[id]!),
   )
   const maxLevel = Math.max(...groupLevels)
   if (currentLevel < maxLevel) {
-    return { allowed: false, reason: 'Houses must be sold evenly across the color group.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.sellEvenly }
   }
   if (prop.hasHotel && state.bankHouses < 4) {
-    return { allowed: false, reason: 'Bank lacks 4 houses to downgrade this hotel.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.bankLacksDowngradeHouses }
   }
 
   return {
@@ -145,16 +146,16 @@ export function canMortgageProperty(
   const space = BOARD_SPACES[spaceId]
   const prop = state.properties[spaceId]
   if (!space || !prop || !space.mortgageValue) {
-    return { allowed: false, reason: 'Property cannot be mortgaged.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.cannotMortgage }
   }
   if (prop.ownerId !== playerId) {
-    return { allowed: false, reason: 'You do not own this property.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.notOwner }
   }
   if (prop.mortgaged) {
-    return { allowed: false, reason: 'Property is already mortgaged.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.alreadyMortgaged }
   }
   if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
-    return { allowed: false, reason: 'Sell all buildings in this color group before mortgaging.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.sellBuildingsBeforeMortgage }
   }
   return { allowed: true, payout: space.mortgageValue }
 }
@@ -168,17 +169,17 @@ export function canUnmortgageProperty(
   const prop = state.properties[spaceId]
   const player = state.players.find((p) => p.id === playerId)
   if (!space || !prop || !player || !space.mortgageValue) {
-    return { allowed: false, reason: 'Invalid property.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.invalidPropertyOrPlayer }
   }
   if (prop.ownerId !== playerId) {
-    return { allowed: false, reason: 'You do not own this property.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.notOwner }
   }
   if (!prop.mortgaged) {
-    return { allowed: false, reason: 'Property is not mortgaged.' }
+    return { allowed: false, reason: DARIJA.constructionErrors.notMortgaged }
   }
   const cost = Math.ceil(space.mortgageValue * 1.1)
   if (player.cash < cost) {
-    return { allowed: false, reason: `Need $${cost} to unmortgage.` }
+    return { allowed: false, reason: DARIJA.constructionErrors.cannotAffordUnmortgage(cost) }
   }
   return { allowed: true, cost }
 }

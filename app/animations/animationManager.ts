@@ -65,6 +65,12 @@ class CentralizedAnimationManager {
     // Always keep non-moving buildings synced
     this.scene?.effectsManager.syncBuildingsFromState(state)
 
+    if (typeof document !== 'undefined' && document.hidden) {
+      this.queue.seedSeen(state.visualEvents)
+      this.scene?.tokenRenderer.syncFromState(state, false)
+      return
+    }
+
     const added = this.queue.enqueue(state.visualEvents)
     if (added > 0) {
       this.pump()
@@ -91,6 +97,18 @@ class CentralizedAnimationManager {
       this.scene?.tokenRenderer.snapAllToTargets()
     }
     this.onQueueDrained?.()
+  }
+
+  public recoverFromHiddenTab(wasHiddenDurationMs: number): void {
+    if (!this.latestState) return
+    const hadPending = this.processing || this.queue.length > 0 || wasHiddenDurationMs >= 1500
+    if (!hadPending) return
+    this.skipAll()
+    animationPresentation.bannerToast = {
+      id: `tab_recover_${Date.now()}`,
+      text: 'Rje3ti? L3ba rah t7eynat. Dakchi li fatek ma ghadi nchghlohch mn jdid.',
+      tone: 'blue',
+    }
   }
 
   public reset(): void {

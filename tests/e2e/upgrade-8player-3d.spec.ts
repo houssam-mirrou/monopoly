@@ -34,18 +34,18 @@ test.describe('Empire City v2 — 8-Player WebRTC, 12 Characters/3D Pieces, Step
     // 1. Select 8 players on Setup Step 1
     await page.getByTestId('player-count-8').click()
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'v2-setup-8p-1440x900.png') })
-    await page.getByRole('button', { name: /Choose Characters/i }).click()
+    await page.getByRole('button', { name: /Khtar Chakhsiya/i }).click()
 
-    // 2. Verify all 12 characters & reaction mood buttons exist on Step 2; pick unclaimed The Astronaut
-    await expect(page.getByText('The Racer')).toBeVisible()
-    await expect(page.getByText('The Astronaut')).toBeVisible()
-    await expect(page.getByRole('button', { name: /Happy/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Victory/i })).toBeVisible()
-    await page.getByRole('button', { name: /The Astronaut/i }).click()
+    // 2. Verify all 12 characters & reaction mood buttons exist on Step 2; pick unclaimed Ra2id Fada2
+    await expect(page.getByRole('heading', { name: 'Sari3' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ra2id Fada2' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Far7an/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Rabe7/i })).toBeVisible()
+    await page.getByRole('button', { name: /Ra2id Fada2/i }).first().click()
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'v2-characters-12-1440x900.png') })
 
     // 3. Enter 8-player match and verify 8 Player HUDs on desktop (1440x900)
-    await page.getByRole('button', { name: /Confirm & Enter Empire City/i }).click()
+    await page.getByRole('button', { name: /Bda l3ba/i }).click()
     await expect(page).toHaveURL(/\/game/)
     await expect(page.locator('[data-testid^="player-hud-"]')).toHaveCount(8)
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'v2-gameplay-8p-1440x900.png') })
@@ -59,7 +59,7 @@ test.describe('Empire City v2 — 8-Player WebRTC, 12 Characters/3D Pieces, Step
     await expect(page.getByRole('tooltip')).toHaveCount(0)
 
     // 5. Test Settings Modal (Audio, Graphics, Animations, Accessibility), Preset switching, and Mute persistence
-    await page.getByRole('button', { name: /Open settings/i }).click()
+    await page.getByRole('button', { name: /Parametres/i }).click()
     await expect(page.getByTestId('slider-master-volume')).toBeVisible()
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'v2-settings-audio-1440x900.png') })
 
@@ -68,27 +68,27 @@ test.describe('Empire City v2 — 8-Player WebRTC, 12 Characters/3D Pieces, Step
     await page.getByTestId('slider-master-volume').dispatchEvent('input')
     await expect(page.getByTestId('master-vol-pct')).toHaveText('70%')
 
-    // Switch to Graphics tab -> disable 3D tokens to inspect clean 2D fallback & set Low quality
-    await page.getByRole('button', { name: /^Graphics$/i }).click()
+    // Switch to Graphics tab -> disable 3D tokens to inspect clean 2D fallback & set Khfifa quality
+    await page.getByRole('button', { name: /^Qualite graphique$/i }).click()
     await page.getByTestId('graphics-preset-low').click()
     await page.getByTestId('toggle-board-3d').uncheck()
     await page.getByTestId('toggle-tokens-3d').uncheck()
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'v2-settings-graphics-1440x900.png') })
 
     // Switch to Animations tab -> set 0.5x slower speed so step-by-step movement is easily observed
-    await page.getByRole('button', { name: /^Animations$/i }).click()
+    await page.getByRole('button', { name: /^Animation$/i }).click()
     await page.getByRole('button', { name: '0.5x', exact: true }).click()
 
-    await page.getByRole('button', { name: /^Done$/i }).click()
+    await page.getByRole('button', { name: /^Rje3 l3ba$/i }).click()
 
     // Verify quick mute toggle updates state AND preserves slider value across reload
     await page.getByTestId('quick-mute-btn').click()
     await page.reload()
-    await expect(page.getByTestId('quick-mute-btn')).toHaveAttribute('aria-label', 'Unmute audio')
-    await page.getByRole('button', { name: /Open settings/i }).click()
+    await expect(page.getByTestId('quick-mute-btn')).toHaveAttribute('aria-label', 'Ch3el sout')
+    await page.getByRole('button', { name: /Parametres/i }).click()
     await expect(page.getByTestId('master-vol-pct')).toHaveText('70%')
     await page.getByTestId('settings-mute-all').click() // unmute again
-    await page.getByRole('button', { name: /^Done$/i }).click()
+    await page.getByRole('button', { name: /^Rje3 l3ba$/i }).click()
 
     // 6. Test Step-by-Step Movement Animation (observe live step progress banner instead of instant teleport!)
     await expect(page.locator('[data-render-mode]')).toHaveAttribute('data-render-mode', '2d-fallback')
@@ -127,7 +127,7 @@ test.describe('Empire City v2 — 8-Player WebRTC, 12 Characters/3D Pieces, Step
     try {
       await hostPage.goto('/online')
       await onboardPlayer(hostPage, 'HostOne')
-      await hostPage.getByRole('button', { name: /Create Room/i }).click()
+      await hostPage.getByRole('button', { name: /Sayeb room/i }).click()
       await expect(hostPage).toHaveURL(/\/lobby/, { timeout: 25000 })
 
       const roomCode = (await hostPage.getByTestId('lobby-room-code').innerText()).trim()
@@ -138,29 +138,29 @@ test.describe('Empire City v2 — 8-Player WebRTC, 12 Characters/3D Pieces, Step
         guestPages.map(async (gp, i) => {
           await gp.goto(`/join?room=${roomCode}`)
           await onboardPlayer(gp, `Guest_${i + 2}`)
-          await gp.getByRole('button', { name: /Join Game Lobby/i }).click()
+          await gp.getByRole('button', { name: /Dkhol l room/i }).click()
           await expect(gp).toHaveURL(/\/lobby/, { timeout: 35000 })
         }),
       )
 
       // Verify lobby shows 8 / 8 players and capture 8-player lobby screenshot!
-      await expect(hostPage.getByRole('heading', { name: /PLAYERS \(8 \/ 8\)/i })).toBeVisible({
+      await expect(hostPage.getByRole('heading', { name: /L3ABA \(8 \/ 8\)/i })).toBeVisible({
         timeout: 15000,
       })
       await hostPage.screenshot({ path: path.join(SCREENSHOT_DIR, 'v2-lobby-8p-1280x820.png') })
 
-      // 9th browser must be rejected with Room is full
+      // 9th browser must be rejected with Room 3amra
       await overflowPage.goto(`/join?room=${roomCode}`)
       await onboardPlayer(overflowPage, 'NinthOverflow')
-      await overflowPage.getByRole('button', { name: /Join Game Lobby/i }).click()
-      await expect(overflowPage.getByRole('alert')).toContainText(/full/i, { timeout: 20000 })
+      await overflowPage.getByRole('button', { name: /Dkhol l room/i }).click()
+      await expect(overflowPage.getByRole('alert')).toContainText(/Room 3amra/i, { timeout: 20000 })
 
       // All 7 guests mark ready
       for (const gp of guestPages) {
-        await gp.getByRole('button', { name: /Mark Ready/i }).click()
+        await gp.getByRole('button', { name: /^Wajed$/i }).click()
       }
 
-      const startBtn = hostPage.getByRole('button', { name: /Start Game/i })
+      const startBtn = hostPage.getByRole('button', { name: /Bda l3ba/i })
       await expect(startBtn).toBeEnabled({ timeout: 15000 })
       await startBtn.click()
 

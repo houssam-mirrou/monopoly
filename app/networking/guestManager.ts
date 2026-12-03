@@ -1,7 +1,7 @@
 import type Peer from 'peerjs'
 import type { DataConnection } from 'peerjs'
 import type { CharacterId, GameAction, GameState, TokenId } from '~/types/game'
-import type { LobbyState, ReconnectCredentials } from '~/types/networking'
+import type { LobbyState, ReconnectCredentials, TradeChatMessage } from '~/types/networking'
 import { attachMessageListener, createPeerInstance, sendTypedMessage, type IceServerConfig } from '~/networking/peerClient'
 import type { NetworkMessage } from '~/networking/protocol'
 import { roomCodeToPeerId } from '~/networking/roomManager'
@@ -22,6 +22,9 @@ export interface GuestCallbacks {
   onActionRejected: (reason: string) => void
   onLatencyUpdate: (ms: number) => void
   onHostUnavailable: (reason: string) => void
+  onTradeChat?: (msg: TradeChatMessage) => void
+  onLateJoinPending?: (message: string) => void
+  onSpectateAccepted?: (spectatorId: string, lobby: LobbyState, state: GameState) => void
 }
 
 export class GuestManager {
@@ -40,14 +43,15 @@ export class GuestManager {
     preferredCharacter?: CharacterId
     preferredToken?: TokenId
     iceServers?: IceServerConfig[]
+    lateJoinMode?: 'play' | 'spectate'
   }): Promise<void> {
     this.destroy()
     this.destroyed = false
     const code = normalizeRoomCode(params.roomCode)
-    const cleanName = sanitizeUsername(params.username) || 'Player'
+    const cleanName = sanitizeUsername(params.username) || 'L3ab'
     const hostPeerId = roomCodeToPeerId(code)
 
-    this.callbacks.onStatusChanged('connecting', `Connecting to room ${code}...`)
+    this.callbacks.onStatusChanged('connecting', `Kan-connectiw l room ${code}...`)
 
     const { peer } = await createPeerInstance(undefined, { iceServers: params.iceServers })
     this.peer = peer
@@ -62,6 +66,7 @@ export class GuestManager {
         preferredCharacter: params.preferredCharacter,
         preferredToken: params.preferredToken,
         sessionId: generateSecureId('sess'),
+        lateJoinMode: params.lateJoinMode,
       })
     })
   }
@@ -98,16 +103,16 @@ export class GuestManager {
 
       const conn = this.peer.connect(hostPeerId, { reliable: true })
       this.hostConn = conn
+      attachMessageListener(conn, (msg) => this.handleHostMessage(msg, hostPeerId))
 
       const timeout = setTimeout(() => {
-        this.callbacks.onStatusChanged('error', 'Connection to host timed out.')
-        reject(new Error('Connection to host timed out. Room may not exist or NAT blocked WebRTC.'))
+        this.callbacks.onStatusChanged('error', 'Ma jawbch Mol room f lwe9t.')
+        reject(new Error('T3ettel l-itissal m3a Mol room. T2ekked mn code wla connexion.'))
       }, 15000)
 
       conn.once('open', () => {
         clearTimeout(timeout)
         this.lastHostMessageAt = Date.now()
-        attachMessageListener(conn, (msg) => this.handleHostMessage(msg, hostPeerId))
         this.startHeartbeat()
         onOpenSend()
         resolve()
@@ -115,15 +120,15 @@ export class GuestManager {
 
       conn.on('close', () => {
         if (this.destroyed) return
-        this.callbacks.onStatusChanged('disconnected', 'Connection to host lost.')
-        this.callbacks.onHostUnavailable('Lost connection to the room host.')
+        this.callbacks.onStatusChanged('disconnected', 'T9te3 l-itissal m3a Mol room.')
+        this.callbacks.onHostUnavailable('T9te3 l-itissal m3a Mol room.')
       })
 
       conn.on('iceStateChanged', (iceState) => {
         if (this.destroyed) return
         if (iceState === 'disconnected' || iceState === 'failed' || iceState === 'closed') {
-          this.callbacks.onStatusChanged('disconnected', 'Host WebRTC connection closed.')
-          this.callbacks.onHostUnavailable('Lost connection to the room host.')
+          this.callbacks.onStatusChanged('disconnected', 'Connexion WebRTC t9et3at.')
+          this.callbacks.onHostUnavailable('T9te3 l-itissal m3a Mol room.')
         }
       })
 
@@ -141,8 +146,8 @@ export class GuestManager {
     this.peer.on('error', (err) => {
       if (this.destroyed) return
       if (err.message.includes('Could not connect to peer')) {
-        this.callbacks.onStatusChanged('error', 'Room not found or host is offline.')
-        this.callbacks.onHostUnavailable('Room not found or host is offline.')
+        this.callbacks.onStatusChanged('error', 'Room ma kaynach wla Mol room khrej.')
+        this.callbacks.onHostUnavailable('Room ma kaynach wla Mol room khrej.')
       } else {
         this.callbacks.onStatusChanged('error', err.message)
       }
@@ -201,6 +206,27 @@ export class GuestManager {
         this.callbacks.onActionRejected(msg.reason)
         break
 
+      case 'TRADE_CHAT':
+        this.callbacks.onTradeChat?.({
+          id: msg.id,
+          fromPlayerId: msg.fromPlayerId,
+          toPlayerId: msg.toPlayerId,
+          senderName: msg.senderName,
+          text: msg.text,
+          timestamp: msg.timestamp,
+        })
+        break
+
+      case 'LATE_JOIN_PENDING':
+        this.callbacks.onLateJoinPending?.(msg.message)
+        break
+
+      case 'SPECTATE_ACCEPTED':
+        this.localPlayerId = msg.playerId
+        this.callbacks.onStatusChanged('connected')
+        this.callbacks.onSpectateAccepted?.(msg.playerId, msg.lobby, msg.state as GameState)
+        break
+
       case 'PING':
         if (this.hostConn) {
           sendTypedMessage(this.hostConn, {
@@ -254,10 +280,18 @@ export class GuestManager {
     })
   }
 
+  public sendTradeChat(msg: TradeChatMessage): boolean {
+    if (!this.hostConn) return false
+    return sendTypedMessage(this.hostConn, {
+      type: 'TRADE_CHAT',
+      ...msg,
+    })
+  }
+
   private startHeartbeat(): void {
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
     this.heartbeatTimer = setInterval(() => {
-      if (this.destroyed || !this.hostConn?.open) return
+      if (this.destroyed || !this.hostConn?.open || !this.localPlayerId) return
       const now = Date.now()
       sendTypedMessage(this.hostConn, { type: 'PING', sentAt: now })
       if (now - this.lastHostMessageAt > 12000) {

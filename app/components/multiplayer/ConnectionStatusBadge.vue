@@ -27,12 +27,12 @@ defineProps<{
 
     <span class="font-label text-label-sm text-cream-white uppercase">
       <template v-if="status === 'connected'">
-        {{ isHost ? 'Host Online' : 'Connected' }}
+        {{ isHost ? 'Mol room online' : 'Mconnecti' }}
       </template>
-      <template v-else-if="status === 'connecting'">Connecting</template>
-      <template v-else-if="status === 'reconnecting'">Reconnecting</template>
-      <template v-else-if="status === 'disconnected'">Disconnected</template>
-      <template v-else-if="status === 'error'">Network Error</template>
+      <template v-else-if="status === 'connecting'">Kan-connectiw</template>
+      <template v-else-if="status === 'reconnecting'">Kan3awdo nconnectiw</template>
+      <template v-else-if="status === 'disconnected'">T9te3 l-itissal</template>
+      <template v-else-if="status === 'error'">Mochkil f réseau</template>
       <template v-else>Offline</template>
     </span>
 

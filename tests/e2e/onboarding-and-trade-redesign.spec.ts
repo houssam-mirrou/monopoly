@@ -18,8 +18,8 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
 
     const modal = page.getByTestId('welcome-onboarding-modal')
     await expect(modal).toBeVisible()
-    await expect(page.getByRole('heading', { name: /Welcome to Empire City!/i })).toBeVisible()
-    await expect(page.getByText(/Every empire starts with a name\./i)).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Mer7ba bik!/i })).toBeVisible()
+    await expect(page.getByText(/Khtar smiytek bach tbda l-imbratoriya dyalek\./i)).toBeVisible()
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'v3-welcome-onboarding-1440x900.png') })
 
     const continueBtn = page.getByTestId('welcome-continue-btn')
@@ -33,7 +33,7 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
 
     await input.fill('A')
     await expect(continueBtn).toBeDisabled()
-    await expect(page.getByTestId('welcome-name-error')).toContainText(/at least 2/i)
+    await expect(page.getByTestId('welcome-name-error')).toContainText(/2 7rouf/i)
 
     // Accept valid name with Enter key
     await input.fill('Alexander')
@@ -41,23 +41,23 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
     await input.press('Enter')
 
     await expect(modal).toBeHidden()
-    await expect(page.getByTestId('main-menu-profile')).toContainText(/Welcome back,\s*Alexander!/i)
+    await expect(page.getByTestId('main-menu-profile')).toContainText(/Mer7ba bik,\s*Alexander!/i)
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'v3-main-menu-profile-1440x900.png') })
 
     // Returning visitor after reload skips onboarding and restores profile name
     await page.reload()
     await expect(modal).toHaveCount(0)
-    await expect(page.getByTestId('main-menu-profile')).toContainText(/Welcome back,\s*Alexander!/i)
+    await expect(page.getByTestId('main-menu-profile')).toContainText(/Mer7ba bik,\s*Alexander!/i)
 
     // Edit profile name outside active match via Edit Profile -> persists after reload
     await page.getByTestId('btn-edit-profile').click()
     await page.getByTestId('settings-profile-name-input').fill('EmpressLex')
     await page.getByTestId('settings-save-name-btn').click()
-    await page.getByRole('button', { name: /^Done$/i }).click()
+    await page.getByRole('button', { name: /^Sedd$/i }).last().click()
 
-    await expect(page.getByTestId('main-menu-profile')).toContainText(/Welcome back,\s*EmpressLex!/i)
+    await expect(page.getByTestId('main-menu-profile')).toContainText(/Mer7ba bik,\s*EmpressLex!/i)
     await page.reload()
-    await expect(page.getByTestId('main-menu-profile')).toContainText(/Welcome back,\s*EmpressLex!/i)
+    await expect(page.getByTestId('main-menu-profile')).toContainText(/Mer7ba bik,\s*EmpressLex!/i)
   })
 
   test('preserves invitation link through first-visit onboarding and enforces case-insensitive duplicate names in multiplayer rooms', async ({
@@ -77,7 +77,7 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
       await hostPage.getByTestId('welcome-continue-btn').click()
       await expect(hostPage.getByTestId('welcome-onboarding-modal')).toBeHidden()
 
-      await hostPage.getByRole('button', { name: /Create Room/i }).click()
+      await hostPage.getByRole('button', { name: /Sayeb room/i }).click()
       await expect(hostPage).toHaveURL(/\/lobby/, { timeout: 25000 })
       const roomCode = (await hostPage.getByTestId('lobby-room-code').innerText()).trim()
 
@@ -93,11 +93,11 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
       await expect(guestPage.locator('#join-room-code')).toHaveValue(roomCode)
 
       // Joining with duplicate name must be rejected by Host and offer alternate name input
-      await guestPage.getByRole('button', { name: /Join Game Lobby/i }).click()
-      await expect(guestPage.getByRole('alert')).toContainText(/already taken/i, { timeout: 20000 })
+      await guestPage.getByRole('button', { name: /Dkhol l room/i }).click()
+      await expect(guestPage.getByRole('alert')).toContainText(/deja f had room/i, { timeout: 20000 })
 
       await guestPage.locator('#join-username').fill('LadyScarlet')
-      await guestPage.getByRole('button', { name: /Join Game Lobby/i }).click()
+      await guestPage.getByRole('button', { name: /Dkhol l room/i }).click()
       await expect(guestPage).toHaveURL(/\/lobby/, { timeout: 25000 })
       await expect(hostPage.locator('body')).toContainText('LadyScarlet')
     } finally {
@@ -118,8 +118,8 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
 
     // Select 8 Human Pass-and-Play players so Player 1 can trade with any of 7 rivals
     await page.getByTestId('player-count-8').click()
-    await page.getByRole('button', { name: /Choose Characters/i }).click()
-    await page.getByRole('button', { name: /Confirm & Enter Empire City/i }).click()
+    await page.getByRole('button', { name: /Khtar Chakhsiya/i }).click()
+    await page.getByRole('button', { name: /Bda l3ba/i }).click()
     await expect(page).toHaveURL(/\/game/)
 
     // Seed properties across distinct board color groups in localStorage and reload so collectible cards appear richly in TradeModal
@@ -131,15 +131,15 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
       const p0 = players[0].id
       const p1 = players[1].id
       const p2 = players[2].id
-      // p0 owns Brown (#1 Old Dock) & Crimson Red (#21 Crimson St) & Railroad (#5 Metro Rail)
+      // p0 owns Brown (#1 Jamaa Lfna) & Crimson Red (#21 Tanger) & Gare (#5 Gare Marrakech)
       parsed.state.properties[1].ownerId = p0
       parsed.state.properties[21].ownerId = p0
       parsed.state.properties[5].ownerId = p0
-      // p1 owns Sky Blue (#6 Breeze St) & Emerald Green (#31 Emerald Sq, mortgaged)
+      // p1 owns Sky Blue (#6 Agadir) & Emerald Green (#31 Palmeraie, mortgaged)
       parsed.state.properties[6].ownerId = p1
       parsed.state.properties[31].ownerId = p1
       parsed.state.properties[31].mortgaged = true
-      // p2 owns Pink (#11 Neon Sq)
+      // p2 owns Pink (#11 Fes)
       parsed.state.properties[11].ownerId = p2
       parsed.state.players[0].jailFreeCards = 1
       window.localStorage.setItem('empire_city_local_save_v2', JSON.stringify(parsed))
@@ -148,7 +148,7 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
     await expect(page.locator('[data-testid^="player-hud-"]')).toHaveCount(8)
 
     // Open Trade Modal
-    await page.getByRole('button', { name: /^Trade$/i }).click()
+    await page.getByRole('button', { name: /^Tbdal$/i }).click()
     const tradeModal = page.getByTestId('trade-modal')
     await expect(tradeModal).toBeVisible()
 
@@ -161,14 +161,27 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
     await expect(page.getByTestId('trade-prop-card-5')).toBeVisible()
     await expect(page.getByTestId('trade-prop-card-6')).toBeVisible()
     await expect(page.getByTestId('trade-prop-card-31')).toBeVisible()
-    await expect(page.getByTestId('trade-prop-card-31')).toContainText(/MORT/i)
+    await expect(page.getByTestId('trade-prop-card-31')).toContainText(/Mrhoun/i)
 
-    // Select properties + quick cash buttons (+100) + verify summary updates cleanly
+    // Select properties + quick cash buttons (+100 DH) + verify summary updates cleanly
     await page.getByTestId('trade-prop-card-21').click()
     await page.getByTestId('trade-prop-card-6').click()
-    await page.getByTestId('trade-my-offer-panel').getByRole('button', { name: '+$100' }).click()
+    await page.getByTestId('trade-my-offer-panel').getByRole('button', { name: '+100 DH' }).click()
     await expect(page.getByTestId('trade-offer-cash-input')).toHaveValue('100')
-    await expect(page.getByTestId('trade-net-cash-diff')).toContainText('-$100')
+    await expect(page.getByTestId('trade-net-cash-diff')).toContainText('-100 DH')
+
+    // Test Hadra binatkom (Private Trading Conversation) with quick phrase & custom Darija text
+    const chatPanel = page.getByTestId('trade-chat-panel')
+    await expect(chatPanel).toContainText(/Hadra binatkom/i)
+    await page.getByTestId('trade-quick-phrases').getByRole('button').first().click()
+    await page.getByTestId('trade-chat-input').fill('Zidni 100 DH o ndiro deal!')
+    await page.getByTestId('trade-chat-send').click()
+    await expect(chatPanel).toContainText('Zidni 100 DH o ndiro deal!')
+
+    // Assert zero $ and zero Arabic script in rendered Trade modal
+    const modalText = await tradeModal.innerText()
+    expect(modalText).not.toContain('$')
+    expect(modalText).not.toMatch(/[\u0600-\u06FF]/)
 
     // Capture full 1440x900 redesigned Trading Modal screenshot!
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'v3-trade-modal-8p-1440x900.png') })
@@ -182,20 +195,20 @@ test.describe('Empire City v3 — First-Visit Name Onboarding, Invite Link Prese
 
     // 1. Send Trade Proposal -> Local Pass & Play immediately switches control to Recipient (P2) and displays Pending Incoming Trade Modal!
     await page.getByTestId('trade-btn-send').click()
-    await expect(page.getByTestId('trade-status-badge')).toContainText(/Pending/i)
+    await expect(page.getByTestId('trade-status-badge')).toContainText(/Kantsenaw jawab/i)
     await expect(page.getByTestId('trade-btn-accept')).toBeVisible()
 
-    // 2. Recipient clicks Counteroffer -> pre-populated editor opens -> adds +$50 request and sends Counteroffer back to BaronVance
+    // 2. Recipient clicks Counteroffer -> pre-populated editor opens -> adds +50 DH request and sends Counteroffer back to BaronVance
     await page.getByTestId('trade-btn-counter').click()
-    await expect(page.getByTestId('trade-status-badge')).toContainText(/Counteroffer/i)
-    await page.getByTestId('trade-their-offer-panel').getByRole('button', { name: '+$50', exact: true }).click()
+    await expect(page.getByTestId('trade-status-badge')).toContainText(/Kat9tere7 3ard akhor/i)
+    await page.getByTestId('trade-their-offer-panel').getByRole('button', { name: '+50 DH', exact: true }).click()
     await page.getByTestId('trade-btn-send').click()
 
-    // 3. BaronVance receives "Counteroffer Received" modal and accepts -> assets exchange cleanly!
-    await expect(page.getByTestId('trade-status-badge')).toContainText(/Counteroffer Received/i)
+    // 3. BaronVance receives "Ja 3ard jdid" modal and accepts -> assets exchange cleanly!
+    await expect(page.getByTestId('trade-status-badge')).toContainText(/Ja 3ard jdid/i)
     await page.getByTestId('trade-btn-accept').click()
 
     await expect(page.getByTestId('trade-modal')).toHaveCount(0)
-    await expect(page.getByTestId('activity-feed')).toContainText(/completed a deal/i)
+    await expect(page.getByTestId('activity-feed')).toContainText(/tbdal t9bel/i)
   })
 })

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { BOARD_SPACES, COLOR_GROUP_META } from '~/data/board'
 import { CHARACTERS } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import type { PlayerState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import HintIcon from '~/components/ui/HintIcon.vue'
 import { Gavel, Building, Info } from 'lucide-vue-next'
 
@@ -39,17 +41,17 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
           />
           <div>
             <span class="font-label text-label-sm text-dark-primary uppercase block">
-              Unowned Property
+              {{ DARIJA.gameplay.available }}
             </span>
             <h2 class="font-headline text-headline-md text-cream-white leading-none">
-              {{ player.name }} Landed on {{ space.name }}
+              {{ player.name }} w9ef f {{ space.name }}
             </h2>
           </div>
         </div>
         <div class="px-4 py-1.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant flex items-center gap-2">
-          <span class="font-label text-label-sm text-dark-on-surface-variant">Cash:</span>
+          <span class="font-label text-label-sm text-dark-on-surface-variant">{{ DARIJA.gameplay.balance }}:</span>
           <span class="font-mono text-mono-lg text-golden-yellow tabular-nums">
-            ${{ player.cash.toLocaleString() }}
+            {{ formatDH(player.cash) }}
           </span>
         </div>
       </header>
@@ -62,7 +64,7 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
             :class="groupMeta ? `${groupMeta.bgClass} ${groupMeta.textClass}` : 'bg-deep-navy text-cream-white'"
           >
             <span class="font-label text-label-sm uppercase tracking-wider block">
-              {{ groupMeta ? `Title Deed · ${groupMeta.label}` : space.type.toUpperCase() }}
+              {{ groupMeta ? `${DARIJA.deed.titleDeed} · ${groupMeta.label}` : space.type.toUpperCase() }}
             </span>
             <h3 class="font-headline text-headline-lg leading-tight">{{ space.name }}</h3>
           </div>
@@ -74,52 +76,52 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
               class="w-full h-full object-cover"
             />
             <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-deep-navy/90 text-golden-yellow font-mono text-mono-md tabular-nums">
-              ${{ space.price }}
+              {{ formatDH(space.price ?? 0) }}
             </span>
           </div>
 
           <div class="flex items-center justify-between px-3 py-2 rounded-md bg-light-surface-container text-light-on-surface">
-            <span class="font-label text-label-sm">Mortgage Value</span>
-            <span class="font-mono text-mono-md tabular-nums">${{ space.mortgageValue ?? 0 }}</span>
+            <span class="font-label text-label-sm">{{ DARIJA.deed.mortgagePrice }}</span>
+            <span class="font-mono text-mono-md tabular-nums">{{ formatDH(space.mortgageValue ?? 0) }}</span>
           </div>
         </div>
 
         <div class="sm:col-span-6 flex flex-col justify-between gap-2 bg-light-surface-container-low rounded-lg p-3.5 border border-light-outline-variant">
           <div class="flex items-center justify-between pb-2 border-b border-light-outline-variant">
             <div class="flex items-center gap-1.5">
-              <span class="font-title text-title-md text-light-on-surface">Rent Schedule</span>
+              <span class="font-title text-title-md text-light-on-surface">{{ DARIJA.gameplay.rent }}</span>
               <HintIcon
-                title="Owning Districts"
-                text="Own all properties in a color group to double unimproved rent and unlock houses & hotels. Declining starts a live auction."
+                :title="DARIJA.gameplay.properties"
+                text="Jme3 ga3 l3a9arat dyal nefs loun bach ytdoubl lkra o tbni dyor o hotels."
               />
             </div>
-            <span v-if="space.rents" class="font-label text-label-sm text-light-primary">2x w/ Monopoly</span>
+            <span v-if="space.rents" class="font-label text-label-sm text-light-primary">{{ DARIJA.deed.monopolyBonus }}</span>
           </div>
 
           <ul v-if="space.rents" class="flex flex-col gap-1.5 text-light-on-surface">
             <li class="flex items-center justify-between">
-              <span class="font-body text-body-md">Base Rent</span>
-              <span class="font-mono text-mono-md tabular-nums">${{ space.rents[0] }}</span>
+              <span class="font-body text-body-md">{{ DARIJA.deed.rentBase }}</span>
+              <span class="font-mono text-mono-md tabular-nums">{{ formatDH(space.rents[0]) }}</span>
             </li>
             <li class="flex items-center justify-between">
-              <span class="font-body text-body-md">With 1 House</span>
-              <span class="font-mono text-mono-md tabular-nums">${{ space.rents[1] }}</span>
+              <span class="font-body text-body-md">{{ DARIJA.deed.rent1House }}</span>
+              <span class="font-mono text-mono-md tabular-nums">{{ formatDH(space.rents[1]) }}</span>
             </li>
             <li class="flex items-center justify-between">
-              <span class="font-body text-body-md">With 2 Houses</span>
-              <span class="font-mono text-mono-md tabular-nums">${{ space.rents[2] }}</span>
+              <span class="font-body text-body-md">{{ DARIJA.deed.rent2Houses }}</span>
+              <span class="font-mono text-mono-md tabular-nums">{{ formatDH(space.rents[2]) }}</span>
             </li>
             <li class="flex items-center justify-between">
-              <span class="font-body text-body-md">With 3 Houses</span>
-              <span class="font-mono text-mono-md tabular-nums">${{ space.rents[3] }}</span>
+              <span class="font-body text-body-md">{{ DARIJA.deed.rent3Houses }}</span>
+              <span class="font-mono text-mono-md tabular-nums">{{ formatDH(space.rents[3]) }}</span>
             </li>
             <li class="flex items-center justify-between">
-              <span class="font-body text-body-md">With 4 Houses</span>
-              <span class="font-mono text-mono-md tabular-nums">${{ space.rents[4] }}</span>
+              <span class="font-body text-body-md">{{ DARIJA.deed.rent4Houses }}</span>
+              <span class="font-mono text-mono-md tabular-nums">{{ formatDH(space.rents[4]) }}</span>
             </li>
             <li class="flex items-center justify-between pt-1.5 border-t border-light-outline-variant text-light-error">
-              <span class="font-title text-title-md">With Hotel</span>
-              <span class="font-mono text-mono-lg tabular-nums">${{ space.rents[5] }}</span>
+              <span class="font-title text-title-md">{{ DARIJA.deed.rentHotel }}</span>
+              <span class="font-mono text-mono-lg tabular-nums">{{ formatDH(space.rents[5]) }}</span>
             </li>
           </ul>
 
@@ -131,9 +133,9 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
             v-if="space.houseCost"
             class="flex items-center justify-between pt-2 border-t border-light-outline-variant text-light-on-surface-variant"
           >
-            <span class="font-label text-label-sm">House / Hotel Cost</span>
+            <span class="font-label text-label-sm">{{ DARIJA.deed.housePrice }} / {{ DARIJA.deed.hotelPrice }}</span>
             <span class="font-mono text-mono-md text-light-on-surface tabular-nums">
-              ${{ space.houseCost }} each
+              {{ formatDH(space.houseCost) }}
             </span>
           </div>
         </div>
@@ -143,10 +145,10 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
         <div class="flex items-center gap-2 text-dark-on-surface-variant">
           <Info class="w-4 h-4 text-golden-yellow shrink-0" />
           <span v-if="canAfford" class="font-body text-body-md">
-            After purchase: <strong class="font-mono text-mono-md text-cream-white">${{ cashAfter.toLocaleString() }}</strong>
+            {{ DARIJA.gameplay.afterPurchase }}: <strong class="font-mono text-mono-md text-cream-white">{{ formatDH(cashAfter) }}</strong>
           </span>
           <span v-else class="font-body text-body-md text-dark-error">
-            Insufficient funds — must auction or pass
+            {{ DARIJA.gameplay.insufficientFunds }}
           </span>
         </div>
 
@@ -157,7 +159,7 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
             @click="emit('auction')"
           >
             <Gavel class="w-4 h-4" />
-            <span>{{ auctionEnabled ? 'Start Auction' : 'Pass' }}</span>
+            <span>{{ auctionEnabled ? DARIJA.gameplay.startAuction : DARIJA.gameplay.pass }}</span>
           </button>
 
           <button
@@ -167,11 +169,11 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
             @click="emit('buy')"
           >
             <Building class="w-4 h-4" />
-            <span>Buy for ${{ space.price }}</span>
+            <span>{{ DARIJA.gameplay.buyForPrice(space.price ?? 0) }}</span>
           </button>
         </div>
         <div v-else class="font-label text-label-sm text-golden-yellow ml-auto">
-          Waiting for {{ player.name }}'s decision...
+          Kantsenaw {{ player.name }} ykhtar...
         </div>
       </footer>
     </main>

@@ -24,12 +24,12 @@ export async function runPoliceArrestAnimation(
     active: true,
     playerId: player.id,
     playerName: player.name,
-    reason: event.reason ?? 'Arrested!',
+    reason: event.reason ?? 'Bolissi chedk!',
     spaceId: fromSpaceId,
   }
   animationPresentation.bannerToast = {
     id: event.eventId,
-    text: `POLICE ALERT: ${player.name} arrested (${event.reason ?? 'Go to Jail'})!`,
+    text: `BOLISSI! ${player.name} mcha l7ebs (${event.reason ?? 'Sir l7ebs'})!`,
     tone: 'red',
   }
 

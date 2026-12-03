@@ -1,8 +1,10 @@
 import { BOARD_SPACES } from '~/data/board'
+import { DARIJA } from '~/data/i18n'
 import { animationPresentation, type AnimationContext } from '~/animations/animationState'
 import { getSpaceCenterWorld } from '~/rendering/boardCoordinates'
 import { audioService } from '~/services/audio.service'
 import type { VisualGameEvent } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 
 export async function runTransactionAnimation(
   event: VisualGameEvent,
@@ -19,19 +21,19 @@ export async function runTransactionAnimation(
       ctx.scene?.effectsManager.emitBurst(world.x, 0.3, world.z, '#f5c451', 22, 3.0)
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${actorName} collected +$${event.amount ?? 200} at GO!`,
+        text: `${actorName}: ${DARIJA.notifications.passedGo(event.amount ?? 200)}`,
         tone: 'emerald',
       }
       break
 
     case 'PROPERTY_PURCHASED': {
-      const name = BOARD_SPACES[spaceId]?.shortName ?? 'Property'
+      const name = BOARD_SPACES[spaceId]?.shortName ?? 'L3a9ar'
       audioService.playSfx('buy')
       ctx.scene?.effectsManager.highlightTile(spaceId, actor?.color ?? '#f5c451', 0.95)
       ctx.scene?.effectsManager.emitBurst(world.x, 0.3, world.z, actor?.color ?? '#f5c451', 20, 2.4)
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${actorName} acquired ${name} for $${event.amount ?? 0}!`,
+        text: `Mabrouk 3lik! ${actorName} chra ${name} (${formatDH(event.amount ?? 0)})`,
         tone: 'gold',
       }
       break
@@ -39,12 +41,12 @@ export async function runTransactionAnimation(
 
     case 'RENT_PAID': {
       const ownerName =
-        ctx.state.players.find((p) => p.id === event.targetPlayerId)?.name ?? 'Owner'
+        ctx.state.players.find((p) => p.id === event.targetPlayerId)?.name ?? 'Mol l3a9ar'
       audioService.playSfx('rent')
       ctx.scene?.effectsManager.emitBurst(world.x, 0.25, world.z, '#f5c451', 12, 2.0)
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${actorName} paid $${event.amount ?? 0} rent to ${ownerName}`,
+        text: `${actorName} khless ${formatDH(event.amount ?? 0)} dyal lkra l ${ownerName}`,
         tone: 'blue',
       }
       break
@@ -55,7 +57,7 @@ export async function runTransactionAnimation(
       ctx.scene?.effectsManager.emitBurst(world.x, 0.25, world.z, '#ef4444', 14, 2.2)
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${actorName} paid $${event.amount ?? 0} ${event.reason ?? 'Tax'}`,
+        text: `${actorName} khless ${formatDH(event.amount ?? 0)} (${event.reason ?? DARIJA.gameplay.tax})`,
         tone: 'red',
       }
       break
@@ -66,7 +68,7 @@ export async function runTransactionAnimation(
         ctx.scene?.effectsManager.emitBurst(world.x, 0.35, world.z, '#10b981', 26, 3.0)
         animationPresentation.bannerToast = {
           id: event.eventId,
-          text: `${actorName} won Free Parking Jackpot (+$${event.amount})!`,
+          text: `${actorName} rbe7 jackpot dyal Parking fabor (+${formatDH(event.amount ?? 0)})!`,
           tone: 'emerald',
         }
       }
@@ -77,18 +79,21 @@ export async function runTransactionAnimation(
       ctx.scene?.cameraController.triggerShake(0.25, 0.3)
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${actorName} declared bankruptcy!`,
+        text: DARIJA.notifications.bankruptMsg(actorName),
         tone: 'red',
       }
       break
 
     case 'TRADE_SENT': {
       const targetName =
-        ctx.state.players.find((p) => p.id === event.targetPlayerId)?.name ?? 'Player'
+        ctx.state.players.find((p) => p.id === event.targetPlayerId)?.name ?? 'L3ab'
       audioService.playSfx('ui_notify')
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${actorName} ${event.reason === 'counter' ? 'sent a counteroffer to' : 'proposed a deal to'} ${targetName}`,
+        text:
+          event.reason === 'counter'
+            ? `${actorName} 9tere7 3ard akhor 3la ${targetName}`
+            : `${actorName} bgha ytbdel m3a ${targetName}`,
         tone: 'blue',
       }
       break
@@ -96,13 +101,13 @@ export async function runTransactionAnimation(
 
     case 'TRADE_ACCEPTED': {
       const targetName =
-        ctx.state.players.find((p) => p.id === event.targetPlayerId)?.name ?? 'Player'
+        ctx.state.players.find((p) => p.id === event.targetPlayerId)?.name ?? 'L3ab'
       audioService.playSfx('coin')
       audioService.playSfx('buy')
       ctx.scene?.effectsManager.emitBurst(0, 0.35, 0, '#10b981', 26, 3.2)
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `Deal Accepted! ${actorName} & ${targetName} exchanged assets!`,
+        text: `${DARIJA.trading.tradeAccepted}! ${actorName} & ${targetName} tfa9o!`,
         tone: 'emerald',
       }
       break
@@ -110,11 +115,11 @@ export async function runTransactionAnimation(
 
     case 'TRADE_DECLINED': {
       const declinerName =
-        ctx.state.players.find((p) => p.id === event.targetPlayerId)?.name ?? 'Player'
+        ctx.state.players.find((p) => p.id === event.targetPlayerId)?.name ?? 'L3ab'
       audioService.playSfx('ui_click')
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${declinerName} declined ${actorName}'s trade offer`,
+        text: `${declinerName} refed l3ard dyal ${actorName}`,
         tone: 'red',
       }
       break
@@ -124,7 +129,7 @@ export async function runTransactionAnimation(
       audioService.playSfx('ui_click')
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${actorName} cancelled the trade offer`,
+        text: `${actorName} annula l3ard dyal tbdal`,
         tone: 'gold',
       }
       break

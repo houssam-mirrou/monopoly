@@ -41,7 +41,7 @@ export const useLobbyStore = defineStore('lobby', {
     auctionOnDecline: true,
     localSlots: DEFAULT_CHARACTER_ORDER.map((characterId, seatIndex) => {
       const charDef = CHARACTERS[characterId]
-      const cleanName = seatIndex === 0 ? 'Player 1' : charDef.name.replace('The ', '')
+      const cleanName = seatIndex === 0 ? 'L3ab 1' : charDef.name
       return {
         seatIndex,
         name: cleanName,
@@ -80,15 +80,15 @@ export const useLobbyStore = defineStore('lobby', {
         if (!slot) continue
         if (this.setupMode === 'solo') {
           slot.isAI = i > 0
-          if (i > 0 && slot.name.startsWith('Player ')) {
+          if (i > 0 && (slot.name.startsWith('Player ') || slot.name.startsWith('L3ab '))) {
             slot.name =
-              CHARACTER_LIST.find((c) => c.id === slot.characterId)?.name.replace('The ', '') ??
-              `AI ${i}`
+              CHARACTER_LIST.find((c) => c.id === slot.characterId)?.name ??
+              `Bot ${i}`
           }
         } else {
           slot.isAI = false
           if (slot.name === '') {
-            slot.name = `Player ${i + 1}`
+            slot.name = `L3ab ${i + 1}`
           }
         }
         if (!slot.characterId) slot.characterId = DEFAULT_CHARACTER_ORDER[i]!

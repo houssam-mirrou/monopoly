@@ -2,12 +2,15 @@
 import gsap from 'gsap'
 import { BOARD_SPACES, COLOR_GROUP_META } from '~/data/board'
 import { CHARACTERS } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import { TOKENS } from '~/data/tokens'
 import { groupHasAnyBuildings } from '~/engine/boardEngine'
 import { getPlayerProperties } from '~/engine/economyEngine'
 import { audioService } from '~/services/audio.service'
+import { useMultiplayerStore } from '~/stores/multiplayer.store'
 import { useSettingsStore } from '~/stores/settings.store'
 import type { GameState, PropertyColor, PropertyState, TradeOffer } from '~/types/game'
+import { formatDH, formatSignedDH } from '~/utils/currency'
 import CharacterTokenSvg from '~/components/characters/CharacterTokenSvg.vue'
 import TradePropertyCard from '~/components/trading/TradePropertyCard.vue'
 import HintIcon from '~/components/ui/HintIcon.vue'
@@ -23,6 +26,7 @@ import {
   Bot,
   Send,
   Ban,
+  MessageSquare,
 } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -43,8 +47,10 @@ const emit = defineEmits<{
 }>()
 
 const settings = useSettingsStore()
+const mpStore = useMultiplayerStore()
 const modalCardRef = ref<HTMLElement | null>(null)
 const swapIconRef = ref<HTMLElement | null>(null)
+const chatDraft = ref('')
 
 const isIncomingToMe = computed(
   () =>
@@ -67,13 +73,14 @@ const counterMode = ref(false)
 const inputsLocked = computed(() => (isIncomingToMe.value && !counterMode.value) || isOutgoingPending.value)
 
 const tradeStatusLabel = computed(() => {
-  if (!props.incomingTrade) return 'Drafting'
-  if (counterMode.value) return 'Drafting Counteroffer'
+  if (!props.incomingTrade) return DARIJA.trading.statusDrafting
+  if (counterMode.value) return DARIJA.trading.statusCountering
   if (props.incomingTrade.status === 'pending') {
-    return props.incomingTrade.isCounter ? 'Counteroffer Received' : 'Pending'
+    return props.incomingTrade.isCounter ? DARIJA.trading.statusCounterReceived : DARIJA.trading.statusPending
   }
-  const s = props.incomingTrade.status
-  return s.charAt(0).toUpperCase() + s.slice(1)
+  if (props.incomingTrade.status === 'accepted') return DARIJA.trading.statusAccepted
+  if (props.incomingTrade.status === 'declined') return DARIJA.trading.statusDeclined
+  return DARIJA.trading.statusCancelled
 })
 
 const partners = computed(() =>
@@ -141,6 +148,27 @@ const partnerPlayer = computed(() =>
   props.gameState.players.find((p) => p.id === selectedPartnerId.value) ?? partners.value[0],
 )
 
+const conversationMessages = computed(() => {
+  if (!partnerPlayer.value) return []
+  const pid = partnerPlayer.value.id
+  return mpStore.tradeMessages.filter(
+    (m) =>
+      (m.fromPlayerId === props.localPlayerId && m.toPlayerId === pid) ||
+      (m.fromPlayerId === pid && m.toPlayerId === props.localPlayerId),
+  )
+})
+
+function sendPrivateChat(textOverride?: string) {
+  if (!partnerPlayer.value) return
+  const msgText = (textOverride ?? chatDraft.value).trim()
+  if (!msgText) return
+  audioService.playSfx('ui_click')
+  mpStore.sendTradeChatMessage(partnerPlayer.value.id, msgText)
+  if (!textOverride) {
+    chatDraft.value = ''
+  }
+}
+
 interface GroupedTradeProps {
   key: string
   label: string
@@ -165,7 +193,7 @@ function buildGroupedProperties(playerId: string): GroupedTradeProps[] {
       items: matching.map((prop) => ({
         prop,
         disabled: hasBuildings,
-        disabledReason: hasBuildings ? 'Sell buildings in district before trading' : undefined,
+        disabledReason: hasBuildings ? DARIJA.constructionErrors.tradeGroupHasBuildings : undefined,
       })),
     })
   }
@@ -174,7 +202,7 @@ function buildGroupedProperties(playerId: string): GroupedTradeProps[] {
   if (railroads.length > 0) {
     groups.push({
       key: 'railroad',
-      label: 'Railroads',
+      label: 'Gares dyal Tran',
       hex: '#334155',
       items: railroads.map((prop) => ({ prop, disabled: false })),
     })
@@ -184,7 +212,7 @@ function buildGroupedProperties(playerId: string): GroupedTradeProps[] {
   if (utilities.length > 0) {
     groups.push({
       key: 'utility',
-      label: 'Utilities',
+      label: 'Charikat (Ma & Do)',
       hex: '#0284C7',
       items: utilities.map((prop) => ({ prop, disabled: false })),
     })
@@ -283,17 +311,17 @@ const partnerRemainingCash = computed(() =>
 
 const fairnessInfo = computed(() => {
   if (offerTotal.value === 0 && requestTotal.value === 0) {
-    return { label: 'Select items to exchange', tone: 'neutral' as const }
+    return { label: 'Khtar l3a9arat wla lflouss', tone: 'neutral' as const }
   }
   const diff = requestTotal.value - offerTotal.value
   if (Math.abs(diff) <= 80) {
-    return { label: 'Balanced Deal (~Even Value)', tone: 'emerald' as const }
+    return { label: DARIJA.trading.fairBalanced, tone: 'emerald' as const }
   }
   if (diff > 80) {
-    return { label: `Favors You (+$${diff.toLocaleString()})`, tone: 'gold' as const }
+    return { label: DARIJA.trading.fairFavorsYou(diff), tone: 'gold' as const }
   }
   return {
-    label: `Favors ${partnerPlayer.value?.name ?? 'Partner'} (+$${Math.abs(diff).toLocaleString()})`,
+    label: DARIJA.trading.fairFavorsThem(partnerPlayer.value?.name ?? 'L3ab', Math.abs(diff)),
     tone: 'blue' as const,
   }
 })
@@ -422,7 +450,7 @@ function enterCounterMode() {
         <div class="flex items-center gap-3">
           <button
             type="button"
-            aria-label="Close trade"
+            :aria-label="DARIJA.nav.close"
             class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high text-cream-white border border-dark-outline-variant hover:text-golden-yellow"
             @click="emit('close')"
           >
@@ -433,10 +461,10 @@ function enterCounterMode() {
               <h2 class="font-headline text-display-lg-mobile sm:text-display-lg text-golden-yellow leading-none">
                 {{
                   isIncomingToMe && !counterMode
-                    ? 'Incoming Trade Offer'
+                    ? `${DARIJA.trading.title} · Ja l3ard`
                     : counterMode
-                      ? 'Counteroffer Deal Table'
-                      : 'Trade & Collectible Exchange'
+                      ? DARIJA.trading.counteroffer
+                      : DARIJA.trading.title
                 }}
               </h2>
               <span
@@ -451,7 +479,7 @@ function enterCounterMode() {
               </span>
             </div>
             <p class="font-body text-body-sm text-dark-on-surface-variant">
-              Trade unimproved properties, cash, and Get Out of Jail Free cards between active tycoons
+              {{ DARIJA.trading.subtitle }}
             </p>
           </div>
         </div>
@@ -459,7 +487,7 @@ function enterCounterMode() {
         <div class="px-3.5 py-1.5 rounded-full bg-dark-surface-container-low border border-golden-yellow flex items-center gap-2">
           <Scale class="w-4 h-4 text-golden-yellow" />
           <span class="font-label text-label-sm text-cream-white">
-            Estimated Fairness:
+            {{ DARIJA.trading.fairnessLabel }}:
             <strong
               data-testid="trade-fairness-label"
               :class="{
@@ -473,8 +501,8 @@ function enterCounterMode() {
             </strong>
           </span>
           <HintIcon
-            title="Estimated Trade Value"
-            text="Calculated from unmortgaged property purchase value (or mortgage value if mortgaged) plus offered cash and $50 per Get Out of Jail Free card. Unequal trades are permitted."
+            :title="DARIJA.trading.fairnessLabel"
+            text="Kat7seb l-9ima dyal l3a9arat + flouss + wra9 l7ebs (50 DH l wer9a). T9der dir tbdal wakha ma ykounch mtewzen."
             position="bottom"
           />
         </div>
@@ -484,7 +512,7 @@ function enterCounterMode() {
       <section v-if="!isIncomingToMe && !isOutgoingPending" class="flex flex-col gap-2">
         <div class="flex items-center justify-between">
           <span class="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wide">
-            Select Trading Partner ({{ partners.length }} Active {{ partners.length === 1 ? 'Rival' : 'Rivals' }})
+            {{ DARIJA.trading.choosePlayer }} ({{ DARIJA.trading.activeRivals(partners.length) }})
           </span>
         </div>
 
@@ -538,14 +566,13 @@ function enterCounterMode() {
             </div>
 
             <div class="flex items-center justify-between text-[11px] pt-1 border-t border-dark-outline-variant/50">
-              <span class="font-mono text-golden-yellow tabular-nums">${{ p.cash.toLocaleString() }}</span>
+              <span class="font-mono text-golden-yellow tabular-nums">{{ formatDH(p.cash) }}</span>
               <span class="font-label text-dark-on-surface-variant">
-                {{ getPlayerProperties(gameState, p.id).length }} Props
+                {{ getPlayerProperties(gameState, p.id).length }} {{ DARIJA.gameplay.properties }}
               </span>
               <span
                 class="w-2 h-2 rounded-full"
                 :class="p.connected || p.isAI ? 'bg-emerald-green' : 'bg-vibrant-red'"
-                :title="p.isAI ? 'AI' : p.connected ? 'Online' : 'Offline'"
               />
             </div>
           </button>
@@ -578,20 +605,20 @@ function enterCounterMode() {
                   />
                 </div>
                 <div class="min-w-0">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant uppercase block">My Offer</span>
+                  <span class="font-label text-label-sm text-dark-on-surface-variant uppercase block">{{ DARIJA.trading.yourOffer }}</span>
                   <h3 class="font-headline text-headline-md truncate" :style="{ color: selfPlayer.color }">
                     {{ selfPlayer.name }}
                   </h3>
                   <span class="font-mono text-[11px] text-dark-on-surface-variant">
-                    Balance: ${{ selfPlayer.cash.toLocaleString() }}
+                    {{ DARIJA.gameplay.balance }}: {{ formatDH(selfPlayer.cash) }}
                   </span>
                 </div>
               </div>
 
               <div class="text-right shrink-0">
-                <span class="font-label text-[10px] text-dark-on-surface-variant uppercase block">Est. Offer Value</span>
+                <span class="font-label text-[10px] text-dark-on-surface-variant uppercase block">{{ DARIJA.trading.estValue }}</span>
                 <span class="font-mono text-mono-lg text-golden-yellow tabular-nums" data-testid="trade-offer-total">
-                  ${{ animatedOfferTotal.toLocaleString() }}
+                  {{ formatDH(animatedOfferTotal) }}
                 </span>
               </div>
             </header>
@@ -600,20 +627,20 @@ function enterCounterMode() {
             <div class="flex flex-col gap-2.5 mt-3">
               <div class="flex items-center justify-between">
                 <span class="font-label text-label-sm text-cream-white flex items-center gap-1.5">
-                  Properties Offered ({{ offerPropIds.length }})
+                  {{ DARIJA.gameplay.properties }} ({{ offerPropIds.length }})
                   <HintIcon
-                    title="Property Selection"
-                    text="Cards show each district's actual board color. Only unimproved districts (zero houses/hotels anywhere in the group) can be traded."
+                    :title="DARIJA.gameplay.properties"
+                    text="T9der tbdl ghir l3a9arat li ma fihomch dyor wla hotels f had loun."
                   />
                 </span>
                 <HintIcon
-                  title="Mortgage Status"
-                  text="Mortgaged properties carry a MORT badge and have 50% estimated trade value. The recipient must pay 10% interest or unmortgage them later."
+                  :title="DARIJA.gameplay.mortgage"
+                  :text="DARIJA.constructionErrors.cannotTradeMortgagedNote"
                 />
               </div>
 
               <div v-if="selfGroupedProps.length === 0" class="rounded-lg bg-dark-surface-container p-4 text-center text-body-sm text-dark-on-surface-variant">
-                You do not own any properties yet.
+                {{ DARIJA.trading.noPropertiesOwn }}
               </div>
               <div v-else class="flex flex-col gap-3 max-h-56 overflow-y-auto pr-1">
                 <div v-for="grp in selfGroupedProps" :key="grp.key" class="flex flex-col gap-1.5">
@@ -644,21 +671,21 @@ function enterCounterMode() {
           <div class="flex flex-col gap-2.5 pt-3 border-t border-dark-outline-variant">
             <div class="flex items-center justify-between gap-2">
               <span class="font-label text-label-sm text-cream-white flex items-center gap-1.5">
-                Money You Offer
+                {{ DARIJA.trading.offerMoney }}
                 <HintIcon
-                  title="Money Exchange"
-                  text="Enter any cash amount up to your current balance, or tap quick chips (+50 / +100 / +200 / +500 / Max)."
+                  :title="DARIJA.trading.offerMoney"
+                  text="Kteb l-flouss li bghiti t3ti wla berek 3la +50 / +100 / +200 / +500 / Max."
                 />
               </span>
               <span class="font-mono text-[11px] text-dark-on-surface-variant tabular-nums">
-                After trade: <strong :class="selfRemainingCash >= 0 ? 'text-dark-primary' : 'text-vibrant-red'">${{ selfRemainingCash.toLocaleString() }}</strong>
+                {{ DARIJA.trading.balanceAfterSelf }}: <strong :class="selfRemainingCash >= 0 ? 'text-dark-primary' : 'text-vibrant-red'">{{ formatDH(selfRemainingCash) }}</strong>
               </span>
             </div>
 
             <div class="flex items-center gap-1.5">
               <button
                 type="button"
-                aria-label="Decrease offer cash"
+                aria-label="N9ess flouss"
                 :disabled="inputsLocked || offerCash <= 0"
                 class="w-9 h-9 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-cream-white hover:border-golden-yellow disabled:opacity-40"
                 @click="adjustOfferCash(-10)"
@@ -666,7 +693,6 @@ function enterCounterMode() {
                 <Minus class="w-4 h-4" />
               </button>
               <div class="relative flex-1">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-golden-yellow">$</span>
                 <input
                   data-testid="trade-offer-cash-input"
                   type="number"
@@ -674,13 +700,14 @@ function enterCounterMode() {
                   :max="selfPlayer.cash"
                   :value="offerCash"
                   :disabled="inputsLocked"
-                  class="w-full h-9 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant pl-7 pr-3 font-mono text-mono-md text-cream-white focus:border-golden-yellow focus:outline-none disabled:opacity-60"
+                  class="w-full h-9 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant pl-3 pr-11 font-mono text-mono-md text-cream-white focus:border-golden-yellow focus:outline-none disabled:opacity-60"
                   @input="onOfferCashInput(($event.target as HTMLInputElement).value)"
                 />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-golden-yellow">DH</span>
               </div>
               <button
                 type="button"
-                aria-label="Increase offer cash"
+                aria-label="Zid flouss"
                 :disabled="inputsLocked || offerCash >= selfPlayer.cash"
                 class="w-9 h-9 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-cream-white hover:border-golden-yellow disabled:opacity-40"
                 @click="adjustOfferCash(10)"
@@ -698,7 +725,7 @@ function enterCounterMode() {
                 class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-[11px] text-golden-yellow hover:border-golden-yellow disabled:opacity-40"
                 @click="adjustOfferCash(amt)"
               >
-                +${{ amt }}
+                {{ formatSignedDH(amt) }}
               </button>
               <button
                 type="button"
@@ -706,7 +733,7 @@ function enterCounterMode() {
                 class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant font-label text-[11px] text-dark-primary hover:border-dark-primary disabled:opacity-40"
                 @click="offerCash = selfPlayer.cash"
               >
-                Max
+                {{ DARIJA.trading.maxBtn }}
               </button>
               <button
                 v-if="offerCash > 0"
@@ -715,7 +742,7 @@ function enterCounterMode() {
                 class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant font-label text-[11px] text-dark-error ml-auto"
                 @click="offerCash = 0"
               >
-                Clear
+                {{ DARIJA.trading.clearBtn }}
               </button>
             </div>
 
@@ -725,7 +752,7 @@ function enterCounterMode() {
             >
               <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-cream-white">
                 <KeyRound class="w-4 h-4 text-golden-yellow" />
-                Jail Free Cards ({{ selfPlayer.jailFreeCards }} Owned)
+                {{ DARIJA.trading.jailCardsLabel }} ({{ DARIJA.trading.ownedCount(selfPlayer.jailFreeCards) }})
               </span>
               <div class="flex items-center gap-2">
                 <button
@@ -785,31 +812,31 @@ function enterCounterMode() {
                   />
                 </div>
                 <div class="min-w-0">
-                  <span class="font-label text-label-sm text-dark-on-surface-variant uppercase block">Their Offer</span>
+                  <span class="font-label text-label-sm text-dark-on-surface-variant uppercase block">{{ DARIJA.trading.theirOffer }}</span>
                   <h3 class="font-headline text-headline-md truncate" :style="{ color: partnerPlayer.color }">
                     {{ partnerPlayer.name }}
                   </h3>
                   <span class="font-mono text-[11px] text-dark-on-surface-variant">
-                    Balance: ${{ partnerPlayer.cash.toLocaleString() }}
+                    {{ DARIJA.gameplay.balance }}: {{ formatDH(partnerPlayer.cash) }}
                   </span>
                 </div>
               </div>
 
               <div class="text-right shrink-0">
-                <span class="font-label text-[10px] text-dark-on-surface-variant uppercase block">Est. Value</span>
+                <span class="font-label text-[10px] text-dark-on-surface-variant uppercase block">{{ DARIJA.trading.estValue }}</span>
                 <span class="font-mono text-mono-lg text-golden-yellow tabular-nums" data-testid="trade-request-total">
-                  ${{ animatedRequestTotal.toLocaleString() }}
+                  {{ formatDH(animatedRequestTotal) }}
                 </span>
               </div>
             </header>
 
             <div class="flex flex-col gap-2.5 mt-3">
               <span class="font-label text-label-sm text-cream-white">
-                Properties Requested ({{ requestPropIds.length }})
+                {{ DARIJA.gameplay.properties }} ({{ requestPropIds.length }})
               </span>
 
               <div v-if="partnerGroupedProps.length === 0" class="rounded-lg bg-dark-surface-container p-4 text-center text-body-sm text-dark-on-surface-variant">
-                {{ partnerPlayer.name }} does not own any properties yet.
+                {{ partnerPlayer.name }} · {{ DARIJA.trading.noPropertiesPartner }}
               </div>
               <div v-else class="flex flex-col gap-3 max-h-56 overflow-y-auto pr-1">
                 <div v-for="grp in partnerGroupedProps" :key="grp.key" class="flex flex-col gap-1.5">
@@ -839,16 +866,16 @@ function enterCounterMode() {
           <!-- Money & Jail Free Exchange (Partner Side) -->
           <div class="flex flex-col gap-2.5 pt-3 border-t border-dark-outline-variant">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-label text-label-sm text-cream-white">Money Requested</span>
+              <span class="font-label text-label-sm text-cream-white">{{ DARIJA.trading.requestMoney }}</span>
               <span class="font-mono text-[11px] text-dark-on-surface-variant tabular-nums">
-                Their balance after: <strong :class="partnerRemainingCash >= 0 ? 'text-dark-primary' : 'text-vibrant-red'">${{ partnerRemainingCash.toLocaleString() }}</strong>
+                {{ DARIJA.trading.balanceAfterPartner }}: <strong :class="partnerRemainingCash >= 0 ? 'text-dark-primary' : 'text-vibrant-red'">{{ formatDH(partnerRemainingCash) }}</strong>
               </span>
             </div>
 
             <div class="flex items-center gap-1.5">
               <button
                 type="button"
-                aria-label="Decrease requested cash"
+                aria-label="N9ess flouss mtlouba"
                 :disabled="inputsLocked || requestCash <= 0"
                 class="w-9 h-9 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-cream-white hover:border-golden-yellow disabled:opacity-40"
                 @click="adjustRequestCash(-10)"
@@ -856,7 +883,6 @@ function enterCounterMode() {
                 <Minus class="w-4 h-4" />
               </button>
               <div class="relative flex-1">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-golden-yellow">$</span>
                 <input
                   data-testid="trade-request-cash-input"
                   type="number"
@@ -864,13 +890,14 @@ function enterCounterMode() {
                   :max="partnerPlayer.cash"
                   :value="requestCash"
                   :disabled="inputsLocked"
-                  class="w-full h-9 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant pl-7 pr-3 font-mono text-mono-md text-cream-white focus:border-golden-yellow focus:outline-none disabled:opacity-60"
+                  class="w-full h-9 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant pl-3 pr-11 font-mono text-mono-md text-cream-white focus:border-golden-yellow focus:outline-none disabled:opacity-60"
                   @input="onRequestCashInput(($event.target as HTMLInputElement).value)"
                 />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-golden-yellow">DH</span>
               </div>
               <button
                 type="button"
-                aria-label="Increase requested cash"
+                aria-label="Zid flouss mtlouba"
                 :disabled="inputsLocked || requestCash >= partnerPlayer.cash"
                 class="w-9 h-9 rounded-md bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center text-cream-white hover:border-golden-yellow disabled:opacity-40"
                 @click="adjustRequestCash(10)"
@@ -888,7 +915,7 @@ function enterCounterMode() {
                 class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant font-mono text-[11px] text-golden-yellow hover:border-golden-yellow disabled:opacity-40"
                 @click="adjustRequestCash(amt)"
               >
-                +${{ amt }}
+                {{ formatSignedDH(amt) }}
               </button>
               <button
                 type="button"
@@ -896,7 +923,7 @@ function enterCounterMode() {
                 class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant font-label text-[11px] text-dark-primary hover:border-dark-primary disabled:opacity-40"
                 @click="requestCash = partnerPlayer.cash"
               >
-                Max
+                {{ DARIJA.trading.maxBtn }}
               </button>
               <button
                 v-if="requestCash > 0"
@@ -905,7 +932,7 @@ function enterCounterMode() {
                 class="px-2 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant font-label text-[11px] text-dark-error ml-auto"
                 @click="requestCash = 0"
               >
-                Clear
+                {{ DARIJA.trading.clearBtn }}
               </button>
             </div>
 
@@ -915,7 +942,7 @@ function enterCounterMode() {
             >
               <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-cream-white">
                 <KeyRound class="w-4 h-4 text-golden-yellow" />
-                Their Jail Free Cards ({{ partnerPlayer.jailFreeCards }} Owned)
+                {{ DARIJA.trading.jailCardsLabel }} ({{ partnerPlayer.jailFreeCards }})
               </span>
               <div class="flex items-center gap-2">
                 <button
@@ -941,33 +968,102 @@ function enterCounterMode() {
         </section>
       </div>
 
+      <!-- Private Conversation (Hadra binatkom) & Quick Moroccan Phrases -->
+      <section
+        v-if="partnerPlayer"
+        data-testid="trade-chat-panel"
+        class="rounded-xl bg-dark-surface-container-low border border-dark-outline-variant p-3.5 flex flex-col gap-2.5"
+      >
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <MessageSquare class="w-4 h-4 text-golden-yellow" />
+            <h3 class="font-label text-label-sm text-golden-yellow uppercase">
+              {{ DARIJA.trading.privateConversation }} ({{ selfPlayer.name }} ↔ {{ partnerPlayer.name }})
+            </h3>
+          </div>
+          <span class="font-body text-[11px] text-dark-on-surface-variant">
+            Ghir ntouma b jouj li katchofou had l-hadra
+          </span>
+        </div>
+
+        <div
+          v-if="conversationMessages.length > 0"
+          class="max-h-24 overflow-y-auto flex flex-col gap-1 rounded-lg bg-dark-surface-container p-2 border border-dark-outline-variant/60"
+        >
+          <div
+            v-for="msg in conversationMessages"
+            :key="msg.id"
+            class="text-body-sm leading-snug"
+            :class="msg.fromPlayerId === localPlayerId ? 'text-cream-white' : 'text-golden-yellow'"
+          >
+            <strong class="font-label">{{ msg.senderName }}:</strong> {{ msg.text }}
+          </div>
+        </div>
+        <p v-else class="font-body text-[11px] text-dark-on-surface-variant">
+          {{ DARIJA.trading.emptyChatHint }}
+        </p>
+
+        <!-- Quick Darija Negotiation Phrases -->
+        <div class="flex items-center gap-1.5 flex-wrap" data-testid="trade-quick-phrases">
+          <button
+            v-for="phrase in DARIJA.trading.quickPhrases"
+            :key="phrase"
+            type="button"
+            class="px-2.5 py-1 rounded-full bg-dark-surface-container-high border border-dark-outline-variant hover:border-golden-yellow font-body text-[11px] text-cream-white transition-colors"
+            @click="sendPrivateChat(phrase)"
+          >
+            {{ phrase }}
+          </button>
+        </div>
+
+        <!-- Custom Message Input -->
+        <form class="flex items-center gap-2" @submit.prevent="sendPrivateChat()">
+          <input
+            v-model="chatDraft"
+            data-testid="trade-chat-input"
+            type="text"
+            maxlength="240"
+            :placeholder="DARIJA.trading.writeMessage"
+            class="flex-1 h-9 rounded-md bg-dark-surface-container-lowest border border-dark-outline-variant px-3 text-body-sm text-cream-white placeholder:text-dark-outline focus:border-golden-yellow focus:outline-none"
+          />
+          <button
+            type="submit"
+            data-testid="trade-chat-send"
+            :disabled="!chatDraft.trim()"
+            class="h-9 px-4 rounded-md bg-royal-blue text-white font-label text-label-sm hover:brightness-110 disabled:opacity-40"
+          >
+            {{ DARIJA.trading.sendMessage }}
+          </button>
+        </form>
+      </section>
+
       <!-- Trade Summary & Actions Footer -->
       <footer class="rounded-xl bg-dark-surface-container-low border border-dark-outline-variant p-3.5 sm:p-4 flex flex-col gap-3">
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
           <div class="rounded-lg bg-dark-surface-container p-2">
-            <span class="font-label text-[10px] text-dark-on-surface-variant block">Props Given</span>
-            <span class="font-mono text-mono-md text-cream-white tabular-nums">{{ offerPropIds.length }}</span>
+            <span class="font-label text-[10px] text-dark-on-surface-variant block">{{ DARIJA.trading.yourOffer }}</span>
+            <span class="font-mono text-mono-md text-cream-white tabular-nums">{{ offerPropIds.length }} {{ DARIJA.gameplay.properties }}</span>
           </div>
           <div class="rounded-lg bg-dark-surface-container p-2">
-            <span class="font-label text-[10px] text-dark-on-surface-variant block">Props Received</span>
-            <span class="font-mono text-mono-md text-cream-white tabular-nums">{{ requestPropIds.length }}</span>
+            <span class="font-label text-[10px] text-dark-on-surface-variant block">{{ DARIJA.trading.theirOffer }}</span>
+            <span class="font-mono text-mono-md text-cream-white tabular-nums">{{ requestPropIds.length }} {{ DARIJA.gameplay.properties }}</span>
           </div>
           <div class="rounded-lg bg-dark-surface-container p-2">
-            <span class="font-label text-[10px] text-dark-on-surface-variant block">Cash Given</span>
-            <span class="font-mono text-mono-md text-dark-error tabular-nums">-${{ Number(offerCash).toLocaleString() }}</span>
+            <span class="font-label text-[10px] text-dark-on-surface-variant block">{{ DARIJA.trading.offerMoney }}</span>
+            <span class="font-mono text-mono-md text-dark-error tabular-nums">{{ Number(offerCash) > 0 ? formatDH(-Number(offerCash), { signed: true }) : '0 DH' }}</span>
           </div>
           <div class="rounded-lg bg-dark-surface-container p-2">
-            <span class="font-label text-[10px] text-dark-on-surface-variant block">Cash Received</span>
-            <span class="font-mono text-mono-md text-dark-primary tabular-nums">+${{ Number(requestCash).toLocaleString() }}</span>
+            <span class="font-label text-[10px] text-dark-on-surface-variant block">{{ DARIJA.trading.requestMoney }}</span>
+            <span class="font-mono text-mono-md text-dark-primary tabular-nums">{{ formatDH(Number(requestCash), { signed: true }) }}</span>
           </div>
           <div class="col-span-2 sm:col-span-1 rounded-lg bg-dark-surface-container p-2">
-            <span class="font-label text-[10px] text-dark-on-surface-variant block">Net Cash Diff</span>
+            <span class="font-label text-[10px] text-dark-on-surface-variant block">Far9 flouss</span>
             <span
               data-testid="trade-net-cash-diff"
               class="font-mono text-mono-md tabular-nums"
               :class="netCashDiff > 0 ? 'text-dark-primary' : netCashDiff < 0 ? 'text-dark-error' : 'text-cream-white'"
             >
-              {{ netCashDiff >= 0 ? `+$${netCashDiff.toLocaleString()}` : `-$${Math.abs(netCashDiff).toLocaleString()}` }}
+              {{ formatSignedDH(netCashDiff) }}
             </span>
           </div>
         </div>
@@ -975,10 +1071,10 @@ function enterCounterMode() {
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <div class="flex items-center gap-2 text-body-sm text-dark-on-surface-variant">
             <AlertTriangle v-if="!hasAnyItem" class="w-4 h-4 text-golden-yellow shrink-0" />
-            <span v-if="!hasAnyItem">Select at least one property, cash amount, or card on either side.</span>
+            <span v-if="!hasAnyItem">Khtar 3a9ar, flouss, wla wer9a 3la l2a9al bach tsift l3ard.</span>
             <span v-else>
-              Summary: Giving <strong :style="{ color: selfPlayer.color }">${{ offerTotal }} est.</strong> for
-              <strong :style="{ color: partnerPlayer?.color }">${{ requestTotal }} est.</strong>
+              L-khoulasa: <strong :style="{ color: selfPlayer.color }">{{ formatDH(offerTotal) }}</strong> ↔
+              <strong :style="{ color: partnerPlayer?.color }">{{ formatDH(requestTotal) }}</strong>
             </span>
           </div>
 
@@ -992,9 +1088,9 @@ function enterCounterMode() {
                   class="h-11 px-4 rounded-md bg-light-error text-light-on-error border border-dark-error/40 font-label text-label-lg"
                   @click="handleDecline"
                 >
-                  Decline
+                  {{ DARIJA.trading.decline }}
                 </button>
-                <HintIcon text="Reject this deal cleanly and notify the sender." />
+                <HintIcon text="Refed had l3ard o 3lem sa7bek." />
               </div>
 
               <div class="inline-flex items-center gap-1">
@@ -1004,9 +1100,9 @@ function enterCounterMode() {
                   class="h-11 px-4 rounded-md bg-golden-yellow text-dark-on-secondary border-b-4 border-light-secondary font-label text-label-lg"
                   @click="enterCounterMode"
                 >
-                  Counteroffer
+                  {{ DARIJA.trading.counteroffer }}
                 </button>
-                <HintIcon text="Modify the current terms (cash, properties, or cards) and send a revised counteroffer back." />
+                <HintIcon text="Beddel f taman wla l3a9arat o sift 3ard jdid." />
               </div>
 
               <div class="inline-flex items-center gap-1">
@@ -1017,9 +1113,9 @@ function enterCounterMode() {
                   @click="handleAccept"
                 >
                   <Handshake class="w-4 h-4" />
-                  <span>Accept Trade</span>
+                  <span>{{ DARIJA.trading.accept }}</span>
                 </button>
-                <HintIcon text="Immediately exchange the listed cash, properties, and cards. Host validates balances & ownership." />
+                <HintIcon text="Tbadlo l3a9arat o lflouss f l7al!" />
               </div>
             </template>
 
@@ -1032,14 +1128,14 @@ function enterCounterMode() {
                 @click="emit('cancel', incomingTrade.id)"
               >
                 <Ban class="w-4 h-4" />
-                <span>Cancel Pending Offer</span>
+                <span>{{ DARIJA.trading.cancelPendingOffer }}</span>
               </button>
               <button
                 type="button"
                 class="h-11 px-5 rounded-md bg-dark-surface-container-high text-cream-white border border-dark-outline-variant font-label text-label-lg"
                 @click="emit('close')"
               >
-                Close
+                {{ DARIJA.nav.close }}
               </button>
             </template>
 
@@ -1050,7 +1146,7 @@ function enterCounterMode() {
                 class="h-11 px-5 rounded-md bg-dark-surface-container-high text-cream-white border border-dark-outline-variant font-label text-label-lg"
                 @click="emit('close')"
               >
-                Cancel
+                {{ DARIJA.trading.cancel }}
               </button>
               <button
                 type="button"
@@ -1060,7 +1156,7 @@ function enterCounterMode() {
                 @click="counterMode ? submitCounterOffer() : submitProposal()"
               >
                 <Send class="w-4 h-4" />
-                <span>{{ counterMode ? 'Send Counteroffer' : 'Send Trade Offer' }}</span>
+                <span>{{ counterMode ? DARIJA.trading.counteroffer : DARIJA.trading.sendOffer }}</span>
               </button>
             </template>
           </div>

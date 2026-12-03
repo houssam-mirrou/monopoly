@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { BOARD_SPACES, COLOR_GROUP_META } from '~/data/board'
 import { CHARACTERS } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import type { AuctionState, GameState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import { Gavel, Timer } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -96,9 +98,9 @@ const minNextBid = computed(() =>
             <Gavel class="w-6 h-6" />
           </div>
           <div>
-            <span class="font-label text-label-sm text-golden-yellow uppercase block">Live City Auction</span>
+            <span class="font-label text-label-sm text-golden-yellow uppercase block">{{ DARIJA.gameplay.auction }}</span>
             <h2 class="font-headline text-display-lg text-cream-white leading-none">
-              Bidding for {{ space.name }}
+              Dlala 3la {{ space.name }}
             </h2>
           </div>
         </div>
@@ -119,7 +121,7 @@ const minNextBid = computed(() =>
             :class="groupMeta ? `${groupMeta.bgClass} ${groupMeta.textClass}` : 'bg-deep-navy text-cream-white'"
           >
             <h3 class="font-headline text-headline-md">{{ space.name }}</h3>
-            <span class="font-label text-label-sm uppercase">List Price: ${{ space.price }}</span>
+            <span class="font-label text-label-sm uppercase">{{ DARIJA.deed.propertyPrice }}: {{ formatDH(space.price ?? 0) }}</span>
           </div>
           <img
             :src="space.image || '/images/city_isometric_center.jpg'"
@@ -127,8 +129,8 @@ const minNextBid = computed(() =>
             class="w-full h-32 object-cover rounded-md border border-light-outline-variant"
           />
           <div class="flex items-center justify-between text-light-on-surface-variant px-1 text-body-md">
-            <span v-if="space.rents">Base Rent: <strong class="font-mono text-light-on-surface">${{ space.rents[0] }}</strong></span>
-            <span v-if="space.rents">Hotel: <strong class="font-mono text-light-on-surface">${{ space.rents[5] }}</strong></span>
+            <span v-if="space.rents">{{ DARIJA.deed.rentBase }}: <strong class="font-mono text-light-on-surface">{{ formatDH(space.rents[0]) }}</strong></span>
+            <span v-if="space.rents">Hotel: <strong class="font-mono text-light-on-surface">{{ formatDH(space.rents[5]) }}</strong></span>
             <span v-else>{{ space.description }}</span>
           </div>
         </article>
@@ -138,10 +140,10 @@ const minNextBid = computed(() =>
           <div class="rounded-xl bg-dark-surface-container-high border-2 border-golden-yellow p-4 flex items-center justify-between gap-3 flex-wrap shadow-xl">
             <div>
               <span class="font-label text-label-sm text-dark-on-surface-variant uppercase block">
-                Current Highest Bid
+                A3la taman daba
               </span>
               <span class="font-mono text-display-xl text-golden-yellow tabular-nums leading-none">
-                ${{ auction.currentBid }}
+                {{ formatDH(auction.currentBid) }}
               </span>
             </div>
 
@@ -156,12 +158,12 @@ const minNextBid = computed(() =>
                 :style="{ borderColor: leader.color }"
               />
               <div>
-                <span class="font-label text-label-sm text-dark-primary block">LEADING BIDDER</span>
+                <span class="font-label text-label-sm text-dark-primary block">Mol A3la Taman</span>
                 <span class="font-title text-title-md" :style="{ color: leader.color }">{{ leader.name }}</span>
               </div>
             </div>
             <div v-else class="px-4 py-2 rounded-lg bg-dark-surface-container border border-dark-outline-variant">
-              <span class="font-label text-label-sm text-dark-on-surface-variant">Opening Bid: $10</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant">Bdaya: 10 DH</span>
             </div>
           </div>
 
@@ -184,15 +186,15 @@ const minNextBid = computed(() =>
                 v-if="auction.passedPlayerIds.includes(p.id)"
                 class="font-mono text-mono-md text-dark-error"
               >
-                Passed
+                {{ DARIJA.gameplay.pass }}
               </span>
               <span
                 v-else-if="auction.highestBidderId === p.id"
                 class="font-mono text-mono-md text-golden-yellow tabular-nums"
               >
-                ${{ auction.currentBid }}
+                {{ formatDH(auction.currentBid) }}
               </span>
-              <span v-else class="font-mono text-mono-md text-dark-primary">Active</span>
+              <span v-else class="font-mono text-mono-md text-dark-primary">Nachet</span>
             </div>
           </div>
 
@@ -201,7 +203,7 @@ const minNextBid = computed(() =>
             v-if="gameState.mode === 'local' && activeHumanBidders.length > 1"
             class="flex items-center gap-2 flex-wrap"
           >
-            <span class="font-label text-label-sm text-dark-on-surface-variant">Bid as:</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant">Zid f taman b smiyet:</span>
             <button
               v-for="hb in activeHumanBidders"
               :key="hb.id"
@@ -214,7 +216,7 @@ const minNextBid = computed(() =>
               "
               @click="selectedLocalBidder = hb.id"
             >
-              {{ hb.name }} (${{ hb.cash }})
+              {{ hb.name }} ({{ formatDH(hb.cash) }})
             </button>
           </div>
 
@@ -234,25 +236,25 @@ const minNextBid = computed(() =>
                 "
                 @click="emit('bid', auction.currentBid === 0 ? inc : auction.currentBid + inc, actingPlayer.id)"
               >
-                +${{ inc }}
+                {{ formatDH(inc, { signed: true }) }}
               </button>
               <button
                 type="button"
                 class="h-11 px-5 rounded-md bg-light-error text-light-on-error border border-dark-error/40 font-label text-label-lg shadow-md"
                 @click="emit('pass', actingPlayer.id)"
               >
-                Pass
+                {{ DARIJA.gameplay.pass }}
               </button>
             </div>
             <p
               v-if="actingPlayer.cash < minNextBid"
               class="font-label text-label-sm text-dark-error text-center"
             >
-              Cash (${{ actingPlayer.cash }}) is below minimum bid (${{ minNextBid }}) — click Pass.
+              Floussek ({{ formatDH(actingPlayer.cash) }}) 9ell mn a9al taman ({{ formatDH(minNextBid) }}) — clicki Dwez.
             </p>
           </div>
           <div v-else class="text-center font-label text-label-sm text-dark-on-surface-variant py-2">
-            {{ auction.passedPlayerIds.includes(localPlayerId ?? '') ? 'You passed on this auction.' : 'Waiting for active bidders...' }}
+            {{ auction.passedPlayerIds.includes(localPlayerId ?? '') ? 'Khrjti mn had dlala.' : 'Kantsenaw l3aba yzido f taman...' }}
           </div>
         </section>
       </div>

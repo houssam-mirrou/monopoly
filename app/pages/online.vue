@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CHARACTERS, CHARACTER_LIST } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import { isValidRoomCode, normalizeRoomCode, validatePlayerName } from '~/networking/validation'
 import { audioService } from '~/services/audio.service'
 import { useMultiplayerStore } from '~/stores/multiplayer.store'
@@ -37,7 +38,7 @@ async function handleCreateRoom() {
   audioService.playSfx('click')
   errorMsg.value = ''
   if (!profileStore.hasSelectedName || !validatePlayerName(profileStore.username).valid) {
-    errorMsg.value = 'Please choose a valid player name first.'
+    errorMsg.value = DARIJA.validation.emptyName
     return
   }
   busyAction.value = 'create'
@@ -45,7 +46,7 @@ async function handleCreateRoom() {
     await mpStore.createOnlineRoom()
     navigateTo('/lobby')
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : 'Unable to create online room.'
+    errorMsg.value = err instanceof Error ? err.message : 'Ma t9derch tsayeb room.'
   } finally {
     busyAction.value = null
   }
@@ -57,12 +58,12 @@ async function handleJoinRoom() {
   const code = normalizeRoomCode(joinCode.value)
   joinCode.value = code
   if (!isValidRoomCode(code)) {
-    errorMsg.value = 'Enter a valid 6-character room code (e.g. X7K9MP).'
+    errorMsg.value = DARIJA.validation.invalidRoomCode
     return
   }
   const nameCheck = validatePlayerName(activeJoinName.value)
   if (!nameCheck.valid) {
-    errorMsg.value = nameCheck.reason ?? 'Please choose a valid player name.'
+    errorMsg.value = nameCheck.reason ?? DARIJA.validation.emptyName
     showNameOverride.value = true
     return
   }
@@ -71,7 +72,7 @@ async function handleJoinRoom() {
     await mpStore.joinOnlineRoom(code, nameCheck.sanitized)
     navigateTo('/lobby')
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : 'Could not join room.'
+    errorMsg.value = err instanceof Error ? err.message : 'Ma t9derch tdkhol l room.'
     if (mpStore.lastJoinErrorCode === 'DUPLICATE_NAME' || mpStore.lastJoinErrorCode === 'BAD_USERNAME') {
       showNameOverride.value = true
       roomNameOverride.value = nameCheck.sanitized
@@ -89,7 +90,7 @@ async function handleReconnect() {
     const dest = await mpStore.reconnectSavedSession()
     navigateTo(dest === 'game' ? '/game' : '/lobby')
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : 'Reconnection failed.'
+    errorMsg.value = err instanceof Error ? err.message : 'Ma t9derch t3awed tconnecta.'
   } finally {
     busyAction.value = null
   }
@@ -103,23 +104,23 @@ async function handleReconnect() {
       <div class="flex items-center gap-3">
         <NuxtLink
           to="/"
-          aria-label="Back to main menu"
+          :aria-label="DARIJA.nav.back"
           class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-cream-white border border-dark-outline-variant shadow-md hover:text-golden-yellow"
         >
           <ArrowLeft class="w-5 h-5" />
         </NuxtLink>
         <div>
           <h1 class="font-headline text-display-lg-mobile sm:text-display-lg text-golden-yellow leading-none">
-            Online Multiplayer
+            {{ DARIJA.nav.playOnline }}
           </h1>
           <p class="font-body text-body-md text-dark-on-surface-variant">
-            Peer-to-peer WebRTC rooms — zero accounts or servers required
+            Rooms dyal WebRTC m3a s7abek — bla serveur bla compte
           </p>
         </div>
       </div>
 
       <span class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-dark-surface-container border border-dark-outline-variant font-label text-label-sm text-cream-white">
-        <Globe class="w-4 h-4 text-dark-primary" /> P2P STAR TOPOLOGY
+        <Globe class="w-4 h-4 text-dark-primary" /> P2P DIRECT · 2-8 L3ABA
       </span>
     </header>
 
@@ -134,21 +135,21 @@ async function handleReconnect() {
           />
           <div class="flex-1 min-w-0">
             <span class="font-label text-label-sm text-golden-yellow uppercase block mb-0.5">
-              Playing Online As
+              Katdkhol b smiyet
             </span>
             <div v-if="!showNameOverride" class="flex items-center gap-2.5 flex-wrap">
               <strong
                 class="font-headline text-headline-md"
                 :style="{ color: CHARACTERS[profileStore.characterId].colorHex }"
               >
-                {{ profileStore.username || 'Player' }}
+                {{ profileStore.username || 'L3ab' }}
               </strong>
               <button
                 type="button"
                 class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-[11px] font-label text-cream-white hover:border-golden-yellow"
                 @click="showNameOverride = true; roomNameOverride = profileStore.username"
               >
-                <Pencil class="w-3 h-3 text-golden-yellow" /> Use Different Name
+                <Pencil class="w-3 h-3 text-golden-yellow" /> {{ DARIJA.settings.editName }}
               </button>
             </div>
             <div v-else class="flex items-center gap-2 flex-wrap">
@@ -157,7 +158,7 @@ async function handleReconnect() {
                 v-model="roomNameOverride"
                 type="text"
                 maxlength="20"
-                placeholder="Enter alternate room name..."
+                placeholder="Kteb smiya okhra l had room..."
                 class="w-full max-w-xs rounded-md bg-dark-surface-container-high border border-golden-yellow px-3.5 py-1.5 text-body-md text-cream-white focus:outline-none"
               />
             </div>
@@ -165,7 +166,7 @@ async function handleReconnect() {
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="font-label text-label-sm text-dark-on-surface-variant mr-1">Avatar:</span>
+          <span class="font-label text-label-sm text-dark-on-surface-variant mr-1">Chakhsiya:</span>
           <button
             v-for="char in CHARACTER_LIST"
             :key="char.id"
@@ -189,10 +190,10 @@ async function handleReconnect() {
           <Wifi class="w-6 h-6 text-golden-yellow shrink-0" />
           <div>
             <h2 class="font-title text-title-md text-cream-white">
-              Previous Room Available: <span class="font-mono text-golden-yellow">{{ profileStore.reconnectCredentials.roomCode }}</span>
+              Room 9dima mazal kayna: <span class="font-mono text-golden-yellow">{{ profileStore.reconnectCredentials.roomCode }}</span>
             </h2>
             <p class="font-body text-body-md text-dark-on-surface-variant">
-              Saved session as {{ profileStore.reconnectCredentials.username }}. Attempt to rejoin if the host is still active.
+              Msajjel b smiyet {{ profileStore.reconnectCredentials.username }}. T9der trje3 ila kan Mol room mazal f l3ba.
             </p>
           </div>
         </div>
@@ -202,7 +203,7 @@ async function handleReconnect() {
             class="h-10 px-4 rounded-md bg-dark-surface-container border border-dark-outline-variant font-label text-label-sm text-dark-on-surface-variant"
             @click="profileStore.clearReconnect()"
           >
-            Dismiss
+            {{ DARIJA.gameplay.dismiss }}
           </button>
           <button
             type="button"
@@ -211,7 +212,7 @@ async function handleReconnect() {
             @click="handleReconnect"
           >
             <Loader2 v-if="busyAction === 'reconnect'" class="w-4 h-4 animate-spin" />
-            <span>Reconnect</span>
+            <span>{{ DARIJA.gameplay.retryReconnect }}</span>
           </button>
         </div>
       </section>
@@ -233,9 +234,9 @@ async function handleReconnect() {
             <div class="w-12 h-12 rounded-xl bg-light-primary text-light-on-primary flex items-center justify-center shadow-lg">
               <PlusCircle class="w-7 h-7" />
             </div>
-            <h2 class="font-headline text-headline-lg text-cream-white">Create Private Room</h2>
+            <h2 class="font-headline text-headline-lg text-cream-white">{{ DARIJA.nav.createRoom }}</h2>
             <p class="font-body text-body-md text-dark-on-surface-variant">
-              Host a 2–8 player match directly from your browser. You’ll receive a 6-character room code and shareable invitation link.
+              Fte7 room khassa bin 2 o 8 l3aba mn navigateur dyalek, o 3red 3la s7abek b code wla lien.
             </p>
           </div>
 
@@ -247,7 +248,7 @@ async function handleReconnect() {
           >
             <Loader2 v-if="busyAction === 'create'" class="w-5 h-5 animate-spin" />
             <PlusCircle v-else class="w-5 h-5" />
-            <span>{{ busyAction === 'create' ? 'Opening Room...' : 'Create Room' }}</span>
+            <span>{{ busyAction === 'create' ? 'Kantsenaw room...' : DARIJA.nav.createRoom }}</span>
           </button>
         </article>
 
@@ -257,9 +258,9 @@ async function handleReconnect() {
             <div class="w-12 h-12 rounded-xl bg-royal-blue text-white flex items-center justify-center shadow-lg">
               <LogIn class="w-7 h-7" />
             </div>
-            <h2 class="font-headline text-headline-lg text-cream-white">Join Room by Code</h2>
+            <h2 class="font-headline text-headline-lg text-cream-white">{{ DARIJA.nav.joinRoom }}</h2>
             <p class="font-body text-body-md text-dark-on-surface-variant">
-              Enter the 6-character code shared by your host (for example <span class="font-mono text-golden-yellow">X7K9MP</span>).
+              Kteb {{ DARIJA.nav.roomCode.toLowerCase() }} li 3tak Mol room (matalan <span class="font-mono text-golden-yellow">X7K9MP</span>).
             </p>
 
             <input
@@ -281,14 +282,14 @@ async function handleReconnect() {
           >
             <Loader2 v-if="busyAction === 'join'" class="w-5 h-5 animate-spin" />
             <LogIn v-else class="w-5 h-5" />
-            <span>{{ busyAction === 'join' ? 'Connecting...' : 'Join Room' }}</span>
+            <span>{{ busyAction === 'join' ? 'Kan-connectiw...' : DARIJA.nav.joinRoom }}</span>
           </button>
         </article>
       </div>
     </main>
 
     <footer class="text-center font-label text-label-sm text-dark-on-surface-variant max-w-6xl w-full mx-auto">
-      WebRTC DataChannels connect guests directly to the host. Configure an optional TURN server in Settings if playing across strict corporate firewalls.
+      WebRTC kayrbet l3aba nichan m3a Mol room. T9der tdir TURN server f {{ DARIJA.nav.settings }} ila kan réseau mbloki.
     </footer>
   </div>
 </template>

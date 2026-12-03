@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { CHARACTERS, CHARACTER_LIST } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import { audioService } from '~/services/audio.service'
 import { storageService } from '~/services/storage.service'
 import { useGameStore } from '~/stores/game.store'
 import { useMultiplayerStore } from '~/stores/multiplayer.store'
 import { useProfileStore } from '~/stores/profile.store'
 import { useSettingsStore } from '~/stores/settings.store'
+import { formatDH } from '~/utils/currency'
 import HowToPlayModal from '~/components/modals/HowToPlayModal.vue'
 import SettingsModal from '~/components/modals/SettingsModal.vue'
 import {
@@ -47,7 +49,7 @@ onMounted(() => {
     savedLocalSummary.value = {
       turn: snap.state.round,
       cash: cur?.cash ?? snap.state.rules.startingCash,
-      mode: snap.state.mode === 'solo' ? 'Solo AI' : 'Pass & Play',
+      mode: snap.state.mode === 'solo' ? DARIJA.nav.playAgainstAI : DARIJA.nav.playWithFriends,
     }
   }
 })
@@ -67,7 +69,7 @@ async function reconnectOnlineRoom() {
     const dest = await mpStore.reconnectSavedSession()
     navigateTo(dest === 'game' ? '/game' : '/lobby')
   } catch (err) {
-    reconnectError.value = err instanceof Error ? err.message : 'Unable to reconnect.'
+    reconnectError.value = err instanceof Error ? err.message : 'Ma t9derch t3awed tconnecta.'
   } finally {
     reconnecting.value = false
   }
@@ -102,7 +104,7 @@ function goSetup(mode: 'solo' | 'local') {
       <div class="flex items-center gap-2.5 flex-wrap">
         <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-dark-surface-container/90 backdrop-blur-md border border-dark-outline-variant shadow-lg">
           <Trophy class="w-4 h-4 text-golden-yellow" />
-          <span class="font-label text-label-sm text-cream-white">SEASON 1 · EMPIRE EDITION</span>
+          <span class="font-label text-label-sm text-cream-white">{{ DARIJA.brand.editionBadge }}</span>
         </div>
 
         <!-- Personalized Player Profile Pill -->
@@ -119,7 +121,7 @@ function goSetup(mode: 'solo' | 'local') {
             :style="{ borderColor: CHARACTERS[profileStore.characterId].colorHex }"
           />
           <span class="font-label text-label-sm text-cream-white">
-            Welcome back,
+            {{ DARIJA.nav.welcome }},
             <strong :style="{ color: CHARACTERS[profileStore.characterId].colorHex }">{{ profileStore.username }}</strong>!
           </span>
           <button
@@ -128,15 +130,15 @@ function goSetup(mode: 'solo' | 'local') {
             class="px-2 py-0.5 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-[11px] font-label text-golden-yellow hover:border-golden-yellow"
             @click="openSettings('profile')"
           >
-            Edit Profile
+            {{ DARIJA.settings.editName }}
           </button>
         </div>
       </div>
 
-      <nav class="flex items-center gap-2" aria-label="Audio and system controls">
+      <nav class="flex items-center gap-2" aria-label="Parametres dyal sout">
         <button
           type="button"
-          aria-label="Toggle music"
+          :aria-label="DARIJA.settings.music"
           class="inline-flex items-center justify-center w-11 h-11 rounded-full border border-dark-outline-variant shadow-md transition-colors duration-state-change"
           :class="settingsStore.musicEnabled ? 'bg-golden-yellow text-dark-on-secondary' : 'bg-dark-surface-container-high text-cream-white hover:text-golden-yellow'"
           @click="settingsStore.toggleMusic()"
@@ -146,7 +148,7 @@ function goSetup(mode: 'solo' | 'local') {
 
         <button
           type="button"
-          aria-label="Toggle sound effects"
+          :aria-label="settingsStore.muted ? DARIJA.settings.unmuteAudio : DARIJA.settings.muteAudio"
           class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high border border-dark-outline-variant shadow-md transition-colors duration-state-change hover:text-golden-yellow"
           :class="settingsStore.muted ? 'text-vibrant-red' : 'text-cream-white'"
           @click="settingsStore.toggleMute()"
@@ -157,7 +159,7 @@ function goSetup(mode: 'solo' | 'local') {
 
         <button
           type="button"
-          aria-label="Open settings"
+          :aria-label="DARIJA.nav.settings"
           class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-cream-white border border-dark-outline-variant shadow-md transition-colors duration-state-change hover:bg-dark-surface-bright hover:text-golden-yellow"
           @click="openSettings('audio')"
         >
@@ -172,7 +174,7 @@ function goSetup(mode: 'solo' | 'local') {
       <section class="lg:col-span-5 flex flex-col gap-6">
         <div class="flex flex-col gap-2">
           <div class="inline-flex items-center gap-2 self-start px-3.5 py-1 rounded-full bg-light-error text-light-on-error shadow-md">
-            <span class="font-label text-label-sm tracking-wider uppercase">Digital Board Strategy</span>
+            <span class="font-label text-label-sm tracking-wider uppercase">{{ DARIJA.brand.tagline }}</span>
           </div>
 
           <h1 class="font-headline text-display-xl-mobile sm:text-display-xl text-golden-yellow drop-shadow-lg tracking-wide leading-none">
@@ -181,7 +183,7 @@ function goSetup(mode: 'solo' | 'local') {
           </h1>
 
           <p class="font-body text-body-lg text-dark-on-surface-variant max-w-prose">
-            Build towering districts, outbid rivals in live auctions, and claim the skyline online with friends or against strategic AI moguls.
+            {{ DARIJA.brand.heroSubtitle }}
           </p>
         </div>
 
@@ -194,22 +196,22 @@ function goSetup(mode: 'solo' | 'local') {
           >
             <span class="flex items-center gap-3">
               <Globe class="w-6 h-6" />
-              <span class="font-headline text-headline-md">Play Online</span>
+              <span class="font-headline text-headline-md">{{ DARIJA.nav.playOnline }}</span>
             </span>
             <span class="font-label text-label-sm px-2.5 py-1 rounded-full bg-dark-on-primary/50 text-cream-white">
-              2–8 P2P
+              {{ DARIJA.brand.p2pBadge }}
             </span>
           </NuxtLink>
 
-          <!-- Play Against AI & Local Multiplayer -->
+          <!-- Play Against AI & Play with Friends -->
           <div class="grid grid-cols-2 gap-3">
             <button
               type="button"
               class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-royal-blue text-white border-b-4 border-light-tertiary shadow-lg transition-transform duration-state-change hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-0 font-label text-label-lg"
               @click="goSetup('solo')"
             >
-              <Bot class="w-4 h-4" />
-              <span>Play vs AI</span>
+              <Bot class="w-4 h-4 shrink-0" />
+              <span>{{ DARIJA.nav.playAgainstAI }}</span>
             </button>
 
             <button
@@ -217,8 +219,8 @@ function goSetup(mode: 'solo' | 'local') {
               class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-empire-purple text-white border-b-4 border-[#5B21B6] shadow-lg transition-transform duration-state-change hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-0 font-label text-label-lg"
               @click="goSetup('local')"
             >
-              <Users class="w-4 h-4" />
-              <span>Local Mode</span>
+              <Users class="w-4 h-4 shrink-0" />
+              <span>{{ DARIJA.nav.playWithFriends }}</span>
             </button>
           </div>
 
@@ -231,10 +233,10 @@ function goSetup(mode: 'solo' | 'local') {
           >
             <span class="flex items-center gap-2.5">
               <Play class="w-5 h-5 fill-current" />
-              <span class="font-title text-title-md">Continue Game</span>
+              <span class="font-title text-title-md">{{ DARIJA.nav.continueGame }}</span>
             </span>
             <span class="font-mono text-mono-md tabular-nums">
-              R{{ savedLocalSummary.turn }} · ${{ savedLocalSummary.cash.toLocaleString() }}
+              D{{ savedLocalSummary.turn }} · {{ formatDH(savedLocalSummary.cash) }}
             </span>
           </button>
 
@@ -248,7 +250,7 @@ function goSetup(mode: 'solo' | 'local') {
           >
             <span class="flex items-center gap-2 font-label text-label-lg">
               <Wifi class="w-4 h-4" />
-              <span>{{ reconnecting ? 'Reconnecting...' : 'Reconnect Online Room' }}</span>
+              <span>{{ reconnecting ? DARIJA.multiplayer.reconnecting : DARIJA.gameplay.retryReconnect }}</span>
             </span>
             <span class="font-mono text-mono-md">{{ profileStore.reconnectCredentials.roomCode }}</span>
           </button>
@@ -265,7 +267,7 @@ function goSetup(mode: 'solo' | 'local') {
               @click="showHowToPlay = true"
             >
               <BookOpen class="w-4 h-4 text-dark-tertiary" />
-              <span class="font-label text-label-lg">How to Play</span>
+              <span class="font-label text-label-lg">{{ DARIJA.nav.howToPlay }}</span>
             </button>
 
             <button
@@ -274,7 +276,7 @@ function goSetup(mode: 'solo' | 'local') {
               @click="openSettings('audio')"
             >
               <SlidersHorizontal class="w-4 h-4 text-golden-yellow" />
-              <span class="font-label text-label-lg">Settings</span>
+              <span class="font-label text-label-lg">{{ DARIJA.nav.settings }}</span>
             </button>
           </div>
         </div>
@@ -284,18 +286,18 @@ function goSetup(mode: 'solo' | 'local') {
       <section class="lg:col-span-7 relative flex items-center justify-center">
         <div class="animate-coin hidden sm:flex absolute -top-4 left-8 z-20 items-center gap-2 px-3.5 py-2 rounded-full bg-dark-surface-container/95 backdrop-blur-md border border-golden-yellow shadow-lg">
           <Coins class="w-4 h-4 text-golden-yellow" />
-          <span class="font-mono text-mono-md text-golden-yellow tabular-nums">+$200 GO</span>
+          <span class="font-mono text-mono-md text-golden-yellow tabular-nums">+200 DH Départ</span>
         </div>
 
         <div class="animate-coin hidden sm:flex absolute top-8 right-4 z-20 items-center gap-2 px-3.5 py-2 rounded-full bg-dark-surface-container/95 backdrop-blur-md border border-dark-primary shadow-lg" style="animation-delay: 0.8s;">
           <Building2 class="w-4 h-4 text-dark-primary" />
-          <span class="font-label text-label-sm text-cream-white">40 City Spaces</span>
+          <span class="font-label text-label-sm text-cream-white">40 Blassa f l-Maghrib</span>
         </div>
 
         <div class="animate-float-slow relative w-full max-w-xl aspect-square rounded-xl overflow-hidden border-2 border-golden-yellow/60 shadow-2xl bg-dark-surface-container-low">
           <img
             src="/images/city_isometric_center.jpg"
-            alt="Empire City isometric board centerpiece"
+            alt="Empire City Maghrib"
             class="w-full h-full object-cover"
           />
           <div class="absolute inset-0 bg-gradient-to-t from-deep-navy/90 via-transparent to-transparent" />
@@ -313,7 +315,7 @@ function goSetup(mode: 'solo' | 'local') {
                 class="w-10 h-10 rounded-md object-cover object-top shrink-0"
               />
               <div class="min-w-0">
-                <p class="font-label text-label-sm text-cream-white truncate">{{ char.name.replace('The ', '') }}</p>
+                <p class="font-label text-label-sm text-cream-white truncate">{{ char.name }}</p>
                 <p class="font-label text-label-sm truncate" :style="{ color: char.colorHex }">{{ char.title }}</p>
               </div>
             </div>
@@ -327,19 +329,19 @@ function goSetup(mode: 'solo' | 'local') {
       <div class="flex items-center gap-4 flex-wrap">
         <span class="flex items-center gap-1.5 font-body text-body-md">
           <Globe class="w-4 h-4 text-dark-primary" />
-          Online WebRTC Rooms
+          {{ DARIJA.nav.playOnline }} (WebRTC)
         </span>
         <span class="flex items-center gap-1.5 font-body text-body-md">
           <Bot class="w-4 h-4 text-dark-tertiary" />
-          Solo vs AI (Easy / Normal / Hard)
+          {{ DARIJA.nav.playAgainstAI }} (Khfif / Mtewst / S3ib)
         </span>
         <span class="flex items-center gap-1.5 font-body text-body-md">
           <Users class="w-4 h-4 text-golden-yellow" />
-          Local Pass &amp; Play
+          {{ DARIJA.nav.playWithFriends }} (Nefs L-PC)
         </span>
       </div>
       <span class="font-label text-label-sm text-dark-on-surface-variant">
-        100% Client-Side · Progress Saved Locally
+        {{ DARIJA.brand.localGuarantee }}
       </span>
     </footer>
 

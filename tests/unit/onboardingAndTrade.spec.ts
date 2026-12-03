@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { BOARD_SPACES } from '~/data/board'
 import { CHARACTERS } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import { applyAction, createNewGame } from '~/engine/gameEngine'
 import { addHumanToLobby, createInitialLobbyState } from '~/networking/roomManager'
 import { validatePlayerName } from '~/networking/validation'
+import { formatDH, formatSignedDH } from '~/utils/currency'
 
 describe('First-Visit Name Validation, Duplicate Names & Trade Lifecycle', () => {
   it('validates player names strictly (2-20 chars, no whitespace-only or control chars)', () => {
@@ -173,5 +176,19 @@ describe('First-Visit Name Validation, Duplicate Names & Trade Lifecycle', () =>
     expect(state.players[0]!.cash).toBe(1350)
     expect(state.players[1]!.cash).toBe(1650)
     expect(state.visualEvents.some((e) => e.type === 'TRADE_ACCEPTED')).toBe(true)
+  })
+
+  it('uses Moroccan Darija Arabizi + DH currency with zero Arabic script and zero dollar signs', () => {
+    expect(formatDH(200)).toBe('200 DH')
+    expect(formatDH(1500)).toBe('1 500 DH')
+    expect(formatSignedDH(500)).toBe('+500 DH')
+    expect(formatSignedDH(-150)).toBe('-150 DH')
+    expect(BOARD_SPACES[1]?.name).toBe('Jamaa Lfna')
+    expect(BOARD_SPACES[39]?.name).toBe('Bouskoura')
+
+    const serialized = JSON.stringify({ DARIJA, BOARD_SPACES, CHARACTERS })
+    expect(serialized).not.toContain('$')
+    expect(serialized).not.toMatch(/\bUSD\b/)
+    expect(serialized).not.toMatch(/[\u0600-\u06FF]/)
   })
 })

@@ -18,7 +18,7 @@ export async function runVictoryAnimation(
 
   animationPresentation.bannerToast = {
     id: event.eventId,
-    text: `${winner?.name ?? 'Champion'} wins Monopoly: Empire City!`,
+    text: `${winner?.name ?? 'L-Batal'} rbe7 l3ba! Nta howa mol lmdina!`,
     tone: 'gold',
   }
 }

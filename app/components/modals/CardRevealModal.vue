@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import gsap from 'gsap'
+import { DARIJA } from '~/data/i18n'
 import type { GameCard, PlayerState } from '~/types/game'
 import { useSettingsStore } from '~/stores/settings.store'
 import HintIcon from '~/components/ui/HintIcon.vue'
@@ -58,13 +59,13 @@ const imgSrc = computed(() =>
         <div class="flex items-center gap-1.5">
           <div>
             <span class="font-label text-label-sm uppercase block">
-              {{ card.deck === 'chance' ? 'Chance Card' : 'Community Chest' }} · {{ player.name }}
+              {{ card.deck === 'chance' ? DARIJA.gameplay.chance : DARIJA.gameplay.communityChest }} · {{ player.name }}
             </span>
             <h2 class="font-headline text-headline-lg leading-none">{{ card.title }}</h2>
           </div>
           <HintIcon
-            title="Event Cards"
-            text="Chance & Community Chest cards apply immediately once acknowledged — including passing GO rewards or direct arrest warrants."
+            :title="DARIJA.gameplay.chance"
+            text="Wra9 dyal Zher o Sando9 lmfaja2at kaytba9o f l7al mli kat-clicki 3la Kemmel."
             position="bottom"
           />
         </div>
@@ -95,10 +96,10 @@ const imgSrc = computed(() =>
         "
         @click="emit('acknowledge')"
       >
-        Continue
+        {{ DARIJA.nav.continue }}
       </button>
       <div v-else class="text-center font-label text-label-sm text-light-on-surface-variant">
-        Waiting for {{ player.name }}...
+        Kantsenaw {{ player.name }}...
       </div>
     </article>
   </div>

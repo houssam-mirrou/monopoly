@@ -136,12 +136,12 @@ export const useGameStore = defineStore('game', {
       payload: GameAction['payload'],
       explicitPlayerId?: string,
     ): { accepted: boolean; reason?: string } {
-      if (!this.state) return { accepted: false, reason: 'No active game.' }
+      if (!this.state) return { accepted: false, reason: 'Ma kayna ta chi l3ba m7loula.' }
       const mpStore = useMultiplayerStore()
 
       if (this.state.mode === 'online') {
         if (mpStore.gamePausedForDisconnect) {
-          return { accepted: false, reason: 'Match is paused while waiting for a disconnected player.' }
+          return { accepted: false, reason: 'L3ba wa9fa chwiya 7ta yrje3 sa7bek.' }
         }
         return mpStore.dispatchOnlineAction(payload)
       }
@@ -157,7 +157,7 @@ export const useGameStore = defineStore('game', {
 
       const res = applyAction(this.state, action)
       if (!res.accepted) {
-        this.lastError = res.reason ?? 'Invalid action'
+        this.lastError = res.reason ?? '7araka ma m9boulach'
         setTimeout(() => {
           if (this.lastError === res.reason) this.lastError = null
         }, 3000)

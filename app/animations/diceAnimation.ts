@@ -32,10 +32,10 @@ export async function runDiceAnimation(
   if (!ctx.isCancelled()) {
     ctx.scene?.diceRenderer.setDiceInstant(v1, v2)
     if (event.isDouble) {
-      const actorName = ctx.state.players.find((p) => p.id === event.playerId)?.name ?? 'Player'
+      const actorName = ctx.state.players.find((p) => p.id === event.playerId)?.name ?? 'L3ab'
       animationPresentation.bannerToast = {
         id: event.eventId,
-        text: `${actorName} rolled DOUBLES (${v1} + ${v2})!`,
+        text: `Wa zher hada! ${actorName} jab double (${v1} + ${v2})!`,
         tone: 'gold',
       }
       ctx.scene?.effectsManager.emitBurst(0, 0.3, 1.5, '#f5c451', 14, 2.2)

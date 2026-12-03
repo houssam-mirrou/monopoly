@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { CHARACTERS } from '~/data/characters'
 import type { AIDifficulty, CharacterId, GameAction, GameState, HouseRules, TokenId } from '~/types/game'
-import type { PeerConnectionStatus } from '~/types/networking'
+import type { LateJoinRequestNotice, PeerConnectionStatus, TradeChatMessage } from '~/types/networking'
 import { createNewGame } from '~/engine/gameEngine'
 import { GuestManager } from '~/networking/guestManager'
 import { HostManager } from '~/networking/hostManager'
@@ -30,6 +30,10 @@ export const useMultiplayerStore = defineStore('multiplayer', {
     lastJoinErrorCode: null as string | null,
     latencyMs: 0,
     disconnectedGuests: [] as DisconnectedGuestNotice[],
+    lateJoinRequests: [] as LateJoinRequestNotice[],
+    lateJoinPendingMessage: null as string | null,
+    isSpectator: false,
+    tradeMessages: [] as TradeChatMessage[],
     hostUnavailableReason: null as string | null,
     actionFeedback: null as string | null,
     gamePausedForDisconnect: false,
@@ -72,6 +76,16 @@ export const useMultiplayerStore = defineStore('multiplayer', {
             this.gamePausedForDisconnect = false
           }
         },
+        onTradeChat: (msg) => {
+          if (!this.tradeMessages.some((m) => m.id === msg.id)) {
+            this.tradeMessages.push(msg)
+          }
+        },
+        onLateJoinRequested: (req) => {
+          if (!this.lateJoinRequests.some((r) => r.requestId === req.requestId)) {
+            this.lateJoinRequests.push(req)
+          }
+        },
         onStatusChanged: (status, err) => {
           this.status = status
           if (err) this.errorMessage = err
@@ -89,7 +103,7 @@ export const useMultiplayerStore = defineStore('multiplayer', {
       return lobby.roomCode
     },
 
-    async joinOnlineRoom(roomCode: string, explicitUsername?: string) {
+    async joinOnlineRoom(roomCode: string, explicitUsername?: string, lateJoinMode?: 'play' | 'spectate') {
       const profile = useProfileStore()
       const settings = useSettingsStore()
       const lobbyStore = useLobbyStore()
@@ -101,6 +115,8 @@ export const useMultiplayerStore = defineStore('multiplayer', {
       this.cleanupConnections()
       this.errorMessage = ''
       this.lastJoinErrorCode = null
+      this.lateJoinPendingMessage = null
+      this.isSpectator = false
       this.hostUnavailableReason = null
 
       return new Promise<void>((resolve, reject) => {
@@ -158,6 +174,25 @@ export const useMultiplayerStore = defineStore('multiplayer', {
           onHostUnavailable: (reason) => {
             this.hostUnavailableReason = reason
           },
+          onTradeChat: (msg) => {
+            if (!this.tradeMessages.some((m) => m.id === msg.id)) {
+              this.tradeMessages.push(msg)
+            }
+          },
+          onLateJoinPending: (message) => {
+            this.lateJoinPendingMessage = message
+          },
+          onSpectateAccepted: (spectatorId, lobby, state) => {
+            this.isSpectator = true
+            this.lateJoinPendingMessage = null
+            lobbyStore.setOnlineLobby(lobby, spectatorId, false)
+            gameStore.syncAuthoritativeState(state)
+            if (!settled) {
+              settled = true
+              resolve()
+            }
+            navigateTo('/game')
+          },
         })
 
         activeGuestManager
@@ -167,9 +202,10 @@ export const useMultiplayerStore = defineStore('multiplayer', {
             preferredCharacter: profile.characterId,
             preferredToken: profile.tokenId,
             iceServers: settings.iceServers,
+            lateJoinMode,
           })
           .catch((err) => {
-            this.errorMessage = err instanceof Error ? err.message : 'Unable to connect to room.'
+            this.errorMessage = err instanceof Error ? err.message : 'Ma t9derch tdkhol l room.'
             if (!settled) {
               settled = true
               reject(err)
@@ -295,7 +331,12 @@ export const useMultiplayerStore = defineStore('multiplayer', {
     removeFromSeat(seatIndex: number) {
       if (!activeHostManager?.lobby) return
       const slot = activeHostManager.lobby.slots[seatIndex]
-      if (!slot || slot.isHost || !slot.playerId) return
+      if (!slot || slot.isHost) return
+      if (!slot.playerId) {
+        slot.reserved = !slot.reserved
+        activeHostManager.broadcastLobby()
+        return
+      }
       if (slot.isAI) {
         slot.playerId = null
         slot.name = ''
@@ -304,9 +345,71 @@ export const useMultiplayerStore = defineStore('multiplayer', {
         slot.isAI = false
         slot.ready = false
         slot.connected = false
+        slot.reserved = false
         activeHostManager.broadcastLobby()
       } else {
         activeHostManager.kickPlayer(slot.playerId)
+      }
+    },
+
+    toggleSeatReserved(seatIndex: number) {
+      if (!activeHostManager?.lobby) return
+      const slot = activeHostManager.lobby.slots[seatIndex]
+      if (!slot || slot.playerId !== null) return
+      slot.reserved = !slot.reserved
+      activeHostManager.broadcastLobby()
+    },
+
+    resolveLateJoin(requestId: string, decision: 'accept' | 'spectate' | 'decline') {
+      this.lateJoinRequests = this.lateJoinRequests.filter((r) => r.requestId !== requestId)
+      activeHostManager?.resolveLateJoinRequest(requestId, decision)
+    },
+
+    sendTradeChatMessage(toPlayerId: string, text: string) {
+      const clean = text.trim().slice(0, 240)
+      if (!clean) return
+      const gameStore = useGameStore()
+      const state = gameStore.state
+      const localId = gameStore.localControlledPlayerId
+      if (!state || !localId) return
+      const sender = state.players.find((p) => p.id === localId)
+      const partner = state.players.find((p) => p.id === toPlayerId)
+      if (!sender) return
+      const msg: TradeChatMessage = {
+        id: generateSecureId('chat'),
+        fromPlayerId: localId,
+        toPlayerId,
+        senderName: sender.name,
+        text: clean,
+        timestamp: Date.now(),
+      }
+      this.tradeMessages.push(msg)
+
+      if (state.mode === 'online') {
+        const lobbyStore = useLobbyStore()
+        if (lobbyStore.isHost) {
+          activeHostManager?.deliverTradeChat(msg)
+        } else {
+          activeGuestManager?.sendTradeChat(msg)
+        }
+      } else if (partner?.isAI) {
+        const replies = [
+          'Wakha, khallini nchouf l3ard dyalek!',
+          'Zidni chwia dyal flouss o ntfa9o.',
+          'Had l3a9ar ghali bzzaf a sa7bi!',
+          'Sift l3ard o nchofoh daba.',
+        ]
+        const replyText = replies[Math.floor(Math.random() * replies.length)]!
+        setTimeout(() => {
+          this.tradeMessages.push({
+            id: generateSecureId('chat'),
+            fromPlayerId: partner.id,
+            toPlayerId: localId,
+            senderName: partner.name,
+            text: replyText,
+            timestamp: Date.now(),
+          })
+        }, 350)
       }
     },
 
@@ -396,6 +499,10 @@ export const useMultiplayerStore = defineStore('multiplayer', {
       this.status = 'idle'
       this.statusDetail = ''
       this.disconnectedGuests = []
+      this.lateJoinRequests = []
+      this.lateJoinPendingMessage = null
+      this.isSpectator = false
+      this.tradeMessages = []
       this.hostUnavailableReason = null
       this.gamePausedForDisconnect = false
     },

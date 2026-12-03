@@ -1,5 +1,6 @@
 import { BOARD_SPACES } from '~/data/board'
 import type { GameState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import { appendLog, emitVisualEvent, getPlayer } from '~/engine/economyEngine'
 
 export const AUCTION_DURATION_MS = 12000
@@ -29,7 +30,7 @@ export function startAuction(state: GameState, spaceId: number): void {
   appendLog(state, {
     icon: 'gavel',
     tone: 'info',
-    text: `Live auction started for ${space.name}!`,
+    text: `Bdat dlala 3la ${space.name}!`,
   })
 }
 
@@ -40,19 +41,19 @@ export function placeAuctionBid(
 ): { ok: boolean; reason?: string } {
   const auction = state.auction
   if (!auction || state.phase !== 'AUCTION') {
-    return { ok: false, reason: 'No active auction.' }
+    return { ok: false, reason: 'Ma kayna ta chi dlala daba.' }
   }
   const player = getPlayer(state, playerId)
   if (player.bankrupt || !auction.activeBidderIds.includes(playerId)) {
-    return { ok: false, reason: 'You are not an active bidder in this auction.' }
+    return { ok: false, reason: 'Nta ma mcharekch f had dlala.' }
   }
 
   const minBid = auction.currentBid === 0 ? 10 : auction.currentBid + 10
   if (!Number.isInteger(amount) || amount < minBid) {
-    return { ok: false, reason: `Bid must be at least $${minBid}.` }
+    return { ok: false, reason: `Khass tzid 3la l2a9al ${formatDH(minBid)}.` }
   }
   if (player.cash < amount) {
-    return { ok: false, reason: 'You do not have enough cash for that bid.' }
+    return { ok: false, reason: 'Ma 3ndekch flouss kafiin l had taman.' }
   }
 
   auction.currentBid = amount
@@ -63,7 +64,7 @@ export function placeAuctionBid(
     actorId: playerId,
     icon: 'gavel',
     tone: 'info',
-    text: `${player.name} bid $${amount} for ${BOARD_SPACES[auction.spaceId]?.name}.`,
+    text: `${player.name} zad f taman l ${formatDH(amount)} 3la ${BOARD_SPACES[auction.spaceId]?.name}.`,
   })
 
   // If everyone else already passed, settle immediately
@@ -80,10 +81,10 @@ export function passAuction(
 ): { ok: boolean; reason?: string } {
   const auction = state.auction
   if (!auction || state.phase !== 'AUCTION') {
-    return { ok: false, reason: 'No active auction.' }
+    return { ok: false, reason: 'Ma kayna ta chi dlala daba.' }
   }
   if (!auction.activeBidderIds.includes(playerId)) {
-    return { ok: false, reason: 'You have already passed.' }
+    return { ok: false, reason: 'Dwezti deja f had dlala.' }
   }
 
   auction.activeBidderIds = auction.activeBidderIds.filter((id) => id !== playerId)
@@ -96,7 +97,7 @@ export function passAuction(
     actorId: playerId,
     icon: 'close',
     tone: 'info',
-    text: `${player.name} passed on the auction.`,
+    text: `${player.name} khrej mn dlala.`,
   })
 
   if (
@@ -132,13 +133,13 @@ export function finalizeAuction(state: GameState): void {
       actorId: winner.id,
       icon: 'emoji_events',
       tone: 'gain',
-      text: `${winner.name} won ${space.name} at auction for $${auction.currentBid}!`,
+      text: `${winner.name} rbe7 ${space.name} f dlala b ${formatDH(auction.currentBid)}!`,
     })
   } else if (space) {
     appendLog(state, {
       icon: 'gavel',
       tone: 'info',
-      text: `Auction for ${space.name} ended with no bids.`,
+      text: `Salat dlala dyal ${space.name} bla ta chi wa7ed ma chra.`,
     })
   }
 

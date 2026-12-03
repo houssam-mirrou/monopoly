@@ -2,6 +2,7 @@ import { BOARD_SPACES } from '~/data/board'
 import type { GameState, TradeOffer } from '~/types/game'
 import { groupHasAnyBuildings } from '~/engine/boardEngine'
 import { appendLog, emitVisualEvent, getPlayer } from '~/engine/economyEngine'
+import { formatDH } from '~/utils/currency'
 import { generateSecureId } from '~/utils/random'
 
 export function validateTradeOffer(
@@ -9,31 +10,31 @@ export function validateTradeOffer(
   offer: Omit<TradeOffer, 'id' | 'status'>,
 ): { valid: boolean; reason?: string } {
   if (offer.fromPlayerId === offer.toPlayerId) {
-    return { valid: false, reason: 'Cannot trade with yourself.' }
+    return { valid: false, reason: 'Ma ymkench tbdl m3a rassek.' }
   }
 
   const fromPlayer = state.players.find((p) => p.id === offer.fromPlayerId)
   const toPlayer = state.players.find((p) => p.id === offer.toPlayerId)
 
   if (!fromPlayer || !toPlayer || fromPlayer.bankrupt || toPlayer.bankrupt) {
-    return { valid: false, reason: 'Both players must be active in the game.' }
+    return { valid: false, reason: 'L3aba b jouj khasshom ykouno mazal f l3ba.' }
   }
 
   if (offer.offerCash < 0 || offer.requestCash < 0) {
-    return { valid: false, reason: 'Cash amounts cannot be negative.' }
+    return { valid: false, reason: 'Lflouss ma ymkench tkoun na9ssa.' }
   }
   if (offer.offerCash > fromPlayer.cash) {
-    return { valid: false, reason: 'Insufficient cash for your trade offer.' }
+    return { valid: false, reason: 'Ma 3ndekch flouss kafiin l had l3ard.' }
   }
   if (offer.requestCash > toPlayer.cash) {
-    return { valid: false, reason: `${toPlayer.name} does not have $${offer.requestCash} cash.` }
+    return { valid: false, reason: `${toPlayer.name} ma 3ndouch ${formatDH(offer.requestCash)}.` }
   }
 
   if (offer.offerJailCards < 0 || offer.offerJailCards > fromPlayer.jailFreeCards) {
-    return { valid: false, reason: 'Invalid Get Out of Jail Free cards offered.' }
+    return { valid: false, reason: 'Wra9 l7ebs li 3titi ma s7a7ch.' }
   }
   if (offer.requestJailCards < 0 || offer.requestJailCards > toPlayer.jailFreeCards) {
-    return { valid: false, reason: 'Invalid Get Out of Jail Free cards requested.' }
+    return { valid: false, reason: 'Wra9 l7ebs li tlebti ma s7a7ch.' }
   }
 
   const hasContent =
@@ -45,17 +46,17 @@ export function validateTradeOffer(
     offer.requestJailCards > 0
 
   if (!hasContent) {
-    return { valid: false, reason: 'Trade offer cannot be empty.' }
+    return { valid: false, reason: 'L3ard khawi — zid chi 3a9ar wla flouss.' }
   }
 
   for (const spaceId of offer.offerPropertyIds) {
     const prop = state.properties[spaceId]
     const space = BOARD_SPACES[spaceId]
     if (!prop || !space || prop.ownerId !== fromPlayer.id) {
-      return { valid: false, reason: `You do not own ${space?.name ?? 'that property'}.` }
+      return { valid: false, reason: `Ma 3ndekch ${space?.name ?? 'had l3a9ar'}.` }
     }
     if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
-      return { valid: false, reason: `Sell buildings on ${space.name}'s color group before trading.` }
+      return { valid: false, reason: `Bi3 dyor li f loun dyal ${space.name} 9bel tbdal.` }
     }
   }
 
@@ -63,10 +64,10 @@ export function validateTradeOffer(
     const prop = state.properties[spaceId]
     const space = BOARD_SPACES[spaceId]
     if (!prop || !space || prop.ownerId !== toPlayer.id) {
-      return { valid: false, reason: `${toPlayer.name} does not own ${space?.name ?? 'that property'}.` }
+      return { valid: false, reason: `${toPlayer.name} ma 3ndouch ${space?.name ?? 'had l3a9ar'}.` }
     }
     if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
-      return { valid: false, reason: `${toPlayer.name} must sell buildings on ${space.name}'s group first.` }
+      return { valid: false, reason: `${toPlayer.name} khasso ybi3 dyor li f loun dyal ${space.name} lawel.` }
     }
   }
 
@@ -101,7 +102,7 @@ export function proposeTrade(
     actorId: fromPlayer.id,
     icon: 'swap_horiz',
     tone: 'info',
-    text: `${fromPlayer.name} ${trade.isCounter ? 'sent a counteroffer' : 'proposed a trade'} to ${toPlayer.name}.`,
+    text: `${fromPlayer.name} ${trade.isCounter ? '9tere7 3ard akhor l' : 'sift 3ard dyal tbdal l'} ${toPlayer.name}.`,
   })
 
   return { ok: true, trade }
@@ -153,7 +154,7 @@ export function executeTrade(state: GameState, trade: TradeOffer): { ok: boolean
     actorId: toPlayer.id,
     icon: 'handshake',
     tone: 'gain',
-    text: `${fromPlayer.name} and ${toPlayer.name} completed a deal!`,
+    text: `${fromPlayer.name} o ${toPlayer.name} tfa9o — tbdal t9bel!`,
   })
 
   return { ok: true }

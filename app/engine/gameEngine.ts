@@ -42,6 +42,7 @@ import {
   movePlayerToSpace,
   resolveLandedSpace,
 } from '~/engine/turnEngine'
+import { formatDH } from '~/utils/currency'
 import { generateSecureId, rollCryptoDice, shuffleArray } from '~/utils/random'
 
 export interface CreateGamePlayerInput {
@@ -61,7 +62,7 @@ export function createNewGame(params: {
   rules?: Partial<HouseRules>
 }): GameState {
   if (params.players.length < 2 || params.players.length > 8) {
-    throw new Error('Empire City requires between 2 and 8 players.')
+    throw new Error('L3ba khassha bin 2 o 8 l3aba.')
   }
 
   const rules: HouseRules = {
@@ -127,7 +128,7 @@ export function createNewGame(params: {
     actorId: players[0]?.id,
     icon: 'flag',
     tone: 'info',
-    text: `Match started! ${players[0]?.name} rolls first.`,
+    text: `Bdat l3ba! ${players[0]?.name} ghadi yrmi zher lawel.`,
   })
 
   return state
@@ -142,21 +143,21 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
     return { valid: false, reason: 'Mismatched gameId.' }
   }
   if (state.processedActionIds.includes(action.actionId)) {
-    return { valid: false, reason: 'Duplicate action ignored.' }
+    return { valid: false, reason: 'Action deja tsajjlat.' }
   }
   if (
     action.expectedStateVersion !== undefined &&
     action.expectedStateVersion !== state.stateVersion
   ) {
-    return { valid: false, reason: 'Stale game state version; resyncing.' }
+    return { valid: false, reason: 'Kan3awdo nsynchrow l7ala dyal l3ba.' }
   }
   if (state.phase === 'GAME_OVER') {
-    return { valid: false, reason: 'Game is already over.' }
+    return { valid: false, reason: 'Salat l3ba deja.' }
   }
 
   const actor = state.players.find((p) => p.id === action.playerId)
   if (!actor || actor.bankrupt) {
-    return { valid: false, reason: 'Invalid or bankrupt player.' }
+    return { valid: false, reason: 'Had l3ab ma b9ach f l3ba.' }
   }
 
   const current = getCurrentPlayer(state)
@@ -165,17 +166,17 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
   // Auction actions can be sent by any active bidder
   if (payload.type === 'PLACE_BID' || payload.type === 'PASS_AUCTION') {
     if (state.phase !== 'AUCTION' || !state.auction) {
-      return { valid: false, reason: 'No active auction.' }
+      return { valid: false, reason: 'Ma kayna ta chi dlala daba.' }
     }
     if (!state.auction.activeBidderIds.includes(actor.id)) {
-      return { valid: false, reason: 'You are not an active bidder.' }
+      return { valid: false, reason: 'Nta ma mcharekch f had dlala.' }
     }
     return { valid: true }
   }
 
   if (payload.type === 'RESOLVE_AUCTION_TIMEOUT') {
     if (state.phase !== 'AUCTION' || !state.auction) {
-      return { valid: false, reason: 'No active auction.' }
+      return { valid: false, reason: 'Ma kayna ta chi dlala daba.' }
     }
     return { valid: true }
   }
@@ -183,24 +184,24 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
   // Trade response or cancellation can be sent outside regular turn order
   if (payload.type === 'CANCEL_TRADE') {
     if (!state.activeTrade || state.activeTrade.id !== payload.tradeId || state.activeTrade.status !== 'pending') {
-      return { valid: false, reason: 'Pending trade offer not found.' }
+      return { valid: false, reason: 'Ma kaynch had l3ard dyal tbdal.' }
     }
     if (state.activeTrade.fromPlayerId !== actor.id) {
-      return { valid: false, reason: 'Only the sender can cancel this trade.' }
+      return { valid: false, reason: 'Ghir li sift l3ard li y9der y-annulih.' }
     }
     return { valid: true }
   }
 
   if (payload.type === 'RESPOND_TRADE') {
     if (!state.activeTrade || state.activeTrade.id !== payload.tradeId) {
-      return { valid: false, reason: 'Trade offer not found.' }
+      return { valid: false, reason: 'Ma kaynch had l3ard dyal tbdal.' }
     }
     if (state.activeTrade.toPlayerId !== actor.id) {
-      return { valid: false, reason: 'Only the trade recipient can respond.' }
+      return { valid: false, reason: 'Ghir li jaah l3ard li y9der yjawb.' }
     }
     if (payload.decision === 'counter') {
       if (!payload.counterOffer || payload.counterOffer.fromPlayerId !== actor.id) {
-        return { valid: false, reason: 'Counteroffer payload is invalid.' }
+        return { valid: false, reason: 'L3ard l-mo9tara7 ma s7i7ch.' }
       }
       const check = validateTradeOffer(state, payload.counterOffer)
       if (!check.valid) return { valid: false, reason: check.reason }
@@ -211,14 +212,14 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
   // Debt actions belong to debtor
   if (state.phase === 'DEBT_RESOLUTION' && state.pendingDebt) {
     if (actor.id !== state.pendingDebt.debtorId) {
-      return { valid: false, reason: 'Waiting for debtor to resolve debt.' }
+      return { valid: false, reason: 'Kantsenaw l3ab ykhless din dyalo.' }
     }
     const allowedInDebt = ['PAY_DEBT', 'DECLARE_BANKRUPTCY', 'SELL_HOUSE', 'MORTGAGE_PROPERTY', 'PROPOSE_TRADE']
     if (!allowedInDebt.includes(payload.type)) {
-      return { valid: false, reason: 'Resolve your debt before taking other actions.' }
+      return { valid: false, reason: 'Khless din li 3lik 9bel ma tdir chi 7aja okhra.' }
     }
     if (payload.type === 'PAY_DEBT' && actor.cash < state.pendingDebt.amount) {
-      return { valid: false, reason: `Need $${state.pendingDebt.amount} to pay debt.` }
+      return { valid: false, reason: `Khassk ${formatDH(state.pendingDebt.amount)} bach tkhless din.` }
     }
     if (payload.type === 'SELL_HOUSE') {
       const check = canSellHouseOnSpace(state, actor.id, payload.spaceId)
@@ -230,10 +231,10 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
     }
     if (payload.type === 'PROPOSE_TRADE') {
       if (state.activeTrade) {
-        return { valid: false, reason: 'Another trade is already pending.' }
+        return { valid: false, reason: 'Kayn 3ard akhor dyal tbdal kaytsenna.' }
       }
       if (payload.offer.fromPlayerId !== actor.id) {
-        return { valid: false, reason: 'Trade offer sender mismatch.' }
+        return { valid: false, reason: 'Mochkil f mol l3ard.' }
       }
       const check = validateTradeOffer(state, payload.offer)
       return check.valid ? { valid: true } : { valid: false, reason: check.reason }
@@ -243,13 +244,13 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
 
   // All other actions require it to be the actor's turn
   if (current.id !== actor.id) {
-    return { valid: false, reason: `It is ${current.name}'s turn.` }
+    return { valid: false, reason: `Daba nobet ${current.name}.` }
   }
 
   switch (payload.type) {
     case 'ROLL_DICE':
       if (state.phase !== 'AWAITING_ROLL') {
-        return { valid: false, reason: 'Cannot roll dice in current phase.' }
+        return { valid: false, reason: 'Ma ymkench trmi zher daba.' }
       }
       return { valid: true }
 
@@ -257,49 +258,49 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
     case 'JAIL_PAY_BAIL':
     case 'JAIL_USE_CARD':
       if (state.phase !== 'JAIL_DECISION' || !actor.inJail) {
-        return { valid: false, reason: 'Player is not in Jail decision phase.' }
+        return { valid: false, reason: 'L3ab machi f l7ebs.' }
       }
       if (payload.type === 'JAIL_PAY_BAIL' && actor.cash < 50) {
-        return { valid: false, reason: 'Insufficient cash for $50 bail.' }
+        return { valid: false, reason: 'Ma 3ndekch 50 DH dyal l-kafala.' }
       }
       if (payload.type === 'JAIL_USE_CARD' && actor.jailFreeCards <= 0) {
-        return { valid: false, reason: 'No Get Out of Jail Free cards.' }
+        return { valid: false, reason: 'Ma 3ndekch wer9a dyal l5roj mn l7ebs.' }
       }
       return { valid: true }
 
     case 'BUY_PROPERTY': {
       if (state.phase !== 'PROPERTY_DECISION') {
-        return { valid: false, reason: 'Not in property decision phase.' }
+        return { valid: false, reason: 'Machi wa9t chra dyal l3a9ar.' }
       }
       if (payload.spaceId !== actor.position) {
-        return { valid: false, reason: 'You can only buy the property you landed on.' }
+        return { valid: false, reason: 'T9der tchri ghir l3a9ar li w9efti fih.' }
       }
       const space = BOARD_SPACES[payload.spaceId]
       const prop = state.properties[payload.spaceId]
       if (!space?.price || !prop || prop.ownerId !== null) {
-        return { valid: false, reason: 'Property is not available for purchase.' }
+        return { valid: false, reason: 'Had l3a9ar ma mtloubch l lbi3.' }
       }
       if (actor.cash < space.price) {
-        return { valid: false, reason: 'Insufficient cash to buy this property.' }
+        return { valid: false, reason: 'Ma 3ndekch flouss kafiin.' }
       }
       return { valid: true }
     }
 
     case 'DECLINE_PROPERTY':
       if (state.phase !== 'PROPERTY_DECISION' || payload.spaceId !== actor.position) {
-        return { valid: false, reason: 'Not in property decision phase.' }
+        return { valid: false, reason: 'Machi wa9t chra dyal l3a9ar.' }
       }
       return { valid: true }
 
     case 'ACKNOWLEDGE_CARD':
       if (state.phase !== 'CARD_REVEAL' || !state.activeCard) {
-        return { valid: false, reason: 'No card to acknowledge.' }
+        return { valid: false, reason: 'Ma kayna ta chi wer9a.' }
       }
       return { valid: true }
 
     case 'BUILD_HOUSE': {
       if (state.phase !== 'AWAITING_ROLL' && state.phase !== 'MANAGEMENT') {
-        return { valid: false, reason: 'Cannot build during this phase.' }
+        return { valid: false, reason: 'Ma ymkench tbni f had lmar7ala.' }
       }
       const check = canBuildHouseOnSpace(state, actor.id, payload.spaceId)
       return check.allowed ? { valid: true } : { valid: false, reason: check.reason }
@@ -307,7 +308,7 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
 
     case 'SELL_HOUSE': {
       if (state.phase !== 'AWAITING_ROLL' && state.phase !== 'MANAGEMENT') {
-        return { valid: false, reason: 'Cannot sell houses during this phase.' }
+        return { valid: false, reason: 'Ma ymkench tbi3 f had lmar7ala.' }
       }
       const check = canSellHouseOnSpace(state, actor.id, payload.spaceId)
       return check.allowed ? { valid: true } : { valid: false, reason: check.reason }
@@ -315,7 +316,7 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
 
     case 'MORTGAGE_PROPERTY': {
       if (state.phase !== 'AWAITING_ROLL' && state.phase !== 'MANAGEMENT') {
-        return { valid: false, reason: 'Cannot mortgage during this phase.' }
+        return { valid: false, reason: 'Ma ymkench trhen f had lmar7ala.' }
       }
       const check = canMortgageProperty(state, actor.id, payload.spaceId)
       return check.allowed ? { valid: true } : { valid: false, reason: check.reason }
@@ -323,7 +324,7 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
 
     case 'UNMORTGAGE_PROPERTY': {
       if (state.phase !== 'AWAITING_ROLL' && state.phase !== 'MANAGEMENT') {
-        return { valid: false, reason: 'Cannot unmortgage during this phase.' }
+        return { valid: false, reason: 'Ma ymkench tfekk rhen f had lmar7ala.' }
       }
       const check = canUnmortgageProperty(state, actor.id, payload.spaceId)
       return check.allowed ? { valid: true } : { valid: false, reason: check.reason }
@@ -331,13 +332,13 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
 
     case 'PROPOSE_TRADE': {
       if (state.phase !== 'AWAITING_ROLL' && state.phase !== 'MANAGEMENT') {
-        return { valid: false, reason: 'Cannot propose a trade right now.' }
+        return { valid: false, reason: 'Ma ymkench tsift 3ard tbdal daba.' }
       }
       if (state.activeTrade) {
-        return { valid: false, reason: 'Another trade is already pending.' }
+        return { valid: false, reason: 'Kayn 3ard akhor dyal tbdal kaytsenna.' }
       }
       if (payload.offer.fromPlayerId !== actor.id) {
-        return { valid: false, reason: 'Trade offer sender mismatch.' }
+        return { valid: false, reason: 'Mochkil f mol l3ard.' }
       }
       const check = validateTradeOffer(state, payload.offer)
       return check.valid ? { valid: true } : { valid: false, reason: check.reason }
@@ -345,15 +346,15 @@ export function validateAction(state: GameState, action: GameAction): ActionVali
 
     case 'END_TURN':
       if (state.phase !== 'MANAGEMENT') {
-        return { valid: false, reason: 'Finish resolving actions before ending your turn.' }
+        return { valid: false, reason: 'Kemmel li f ydek 9bel ma tsali nobtek.' }
       }
       if (state.pendingDebt) {
-        return { valid: false, reason: 'Resolve debt before ending your turn.' }
+        return { valid: false, reason: 'Khless din 9bel ma tsali nobtek.' }
       }
       return { valid: true }
 
     default:
-      return { valid: false, reason: 'Unsupported action.' }
+      return { valid: false, reason: '7araka ma m3roufach.' }
   }
 }
 
@@ -395,9 +396,9 @@ export function applyAction(
             actorId: actor.id,
             icon: 'casino',
             tone: 'alert',
-            text: `${actor.name} rolled ${d1}+${d2} — 3rd consecutive double!`,
+            text: `${actor.name} jabo ${d1}+${d2} — 3 doubles mora b3dhom! Bolissi chedk!`,
           })
-          sendPlayerToJail(state, actor.id, 'Three consecutive doubles')
+          sendPlayerToJail(state, actor.id, '3 doubles mora b3dhom')
           state.phase = 'MANAGEMENT'
           break
         }
@@ -412,7 +413,7 @@ export function applyAction(
         actorId: actor.id,
         icon: 'casino',
         tone: 'info',
-        text: `${actor.name} rolled ${total} (${d1} + ${d2})${isDouble ? ' — DOUBLES!' : ''} and moved to ${BOARD_SPACES[newPos]?.name}.`,
+        text: `${actor.name} rma zher ${total} (${d1} + ${d2})${isDouble ? ' — Wa zher hada! Jbek double!' : ''} o wsel l ${BOARD_SPACES[newPos]?.name}.`,
       })
       movePlayerToSpace(state, actor.id, newPos, true)
       resolveLandedSpace(state, actor.id, total)
@@ -440,7 +441,7 @@ export function applyAction(
           actorId: actor.id,
           icon: 'lock_open',
           tone: 'gain',
-          text: `${actor.name} rolled doubles (${d1}+${d2}) and escaped Empire Jail!`,
+          text: `${actor.name} jab double (${d1}+${d2}) o khrej mn l7ebs!`,
         })
         movePlayerToSpace(state, actor.id, (actor.position + total) % 40, true)
         resolveLandedSpace(state, actor.id, total)
@@ -451,7 +452,7 @@ export function applyAction(
             actorId: actor.id,
             icon: 'payments',
             tone: 'alert',
-            text: `${actor.name} failed 3rd jail roll (${d1}+${d2}) and must pay $50 bail.`,
+            text: `${actor.name} ma jabch double (${d1}+${d2}) — khasso ykhless 50 DH dyal l-kafala.`,
           })
           const paid = handleForcedBailOnThirdTurn(state, actor.id)
           if (paid) {
@@ -463,7 +464,7 @@ export function applyAction(
             actorId: actor.id,
             icon: 'lock',
             tone: 'info',
-            text: `${actor.name} rolled ${d1}+${d2} (no doubles). Stays in Jail (${actor.jailTurns}/3).`,
+            text: `${actor.name} jab ${d1}+${d2} (bla double). B9a f l7ebs (${actor.jailTurns}/3).`,
           })
           state.phase = 'MANAGEMENT'
         }
@@ -498,7 +499,7 @@ export function applyAction(
         actorId: actor.id,
         icon: 'real_estate_agent',
         tone: 'gain',
-        text: `${actor.name} bought ${space.name} for $${space.price}!`,
+        text: `Mabrouk 3lik! ${actor.name} chra ${space.name} b ${formatDH(space.price!)}!`,
       })
       state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'
       break
@@ -510,7 +511,7 @@ export function applyAction(
         actorId: actor.id,
         icon: 'gavel',
         tone: 'info',
-        text: `${actor.name} declined to buy ${space.name}.`,
+        text: `${actor.name} ma bghach ychri ${space.name}.`,
       })
       if (state.rules.auctionOnDecline) {
         startAuction(state, payload.spaceId)
@@ -565,7 +566,7 @@ export function applyAction(
           actorId: actor.id,
           icon: 'apartment',
           tone: 'build',
-          text: `${actor.name} built a Hotel on ${space.name} (-$${check.cost}).`,
+          text: `Mabrouk 3lik lhotel! ${actor.name} bna hotel f ${space.name} (${formatDH(-check.cost, { signed: true })}).`,
         })
       } else {
         prop.houses += 1
@@ -580,7 +581,7 @@ export function applyAction(
           actorId: actor.id,
           icon: 'home_work',
           tone: 'build',
-          text: `${actor.name} built House #${prop.houses} on ${space.name} (-$${check.cost}).`,
+          text: `Chriti dar jdida! ${actor.name} bna dar #${prop.houses} f ${space.name} (${formatDH(-check.cost, { signed: true })}).`,
         })
       }
       break
@@ -607,7 +608,7 @@ export function applyAction(
         actorId: actor.id,
         icon: 'sell',
         tone: 'info',
-        text: `${actor.name} sold a building on ${space.name} (+$${check.refund}).`,
+        text: `${actor.name} ba3 ${check.fromHotel ? 'hotel' : 'dar'} f ${space.name} (${formatDH(check.refund, { signed: true })}).`,
       })
       break
     }
@@ -625,7 +626,7 @@ export function applyAction(
         actorId: actor.id,
         icon: 'account_balance',
         tone: 'info',
-        text: `${actor.name} mortgaged ${space.name} for +$${check.payout}.`,
+        text: `${actor.name} rhen ${space.name} o khda ${formatDH(check.payout, { signed: true })}.`,
       })
       break
     }
@@ -643,7 +644,7 @@ export function applyAction(
         actorId: actor.id,
         icon: 'domain_verification',
         tone: 'info',
-        text: `${actor.name} unmortgaged ${space.name} (-$${check.cost}).`,
+        text: `${actor.name} fekk rhen dyal ${space.name} (${formatDH(-check.cost, { signed: true })}).`,
       })
       break
     }
@@ -671,7 +672,7 @@ export function applyAction(
           actorId: actor.id,
           icon: 'close',
           tone: 'info',
-          text: `${actor.name} declined the trade offer.`,
+          text: `${actor.name}: Tbdal trefed.`,
         })
       } else if (payload.decision === 'counter' && payload.counterOffer) {
         trade.status = 'countered'
@@ -695,7 +696,7 @@ export function applyAction(
         actorId: actor.id,
         icon: 'close',
         tone: 'info',
-        text: `${actor.name} cancelled the pending trade offer.`,
+        text: `${actor.name} annula l3ard dyal tbdal.`,
       })
       break
     }
@@ -722,7 +723,7 @@ export function applyAction(
         actorId: actor.id,
         icon: 'check_circle',
         tone: 'info',
-        text: `${actor.name} paid $${debt.amount} debt (${debt.reason}).`,
+        text: `${actor.name} khless din dyal ${formatDH(debt.amount)} (${debt.reason}).`,
       })
       state.pendingDebt = null
       state.phase = state.canRollAgain ? 'AWAITING_ROLL' : 'MANAGEMENT'

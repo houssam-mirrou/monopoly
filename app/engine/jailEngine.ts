@@ -1,4 +1,5 @@
 import type { GameState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import {
   appendLog,
   chargePlayerOrCreateDebt,
@@ -39,7 +40,7 @@ export function sendPlayerToJail(state: GameState, playerId: string, reason: str
     actorId: playerId,
     icon: 'lock',
     tone: 'alert',
-    text: `${player.name} was sent to Empire Jail (${reason}).`,
+    text: `Bolissi ched ${player.name}! Sir l7ebs (${reason}).`,
   })
 }
 
@@ -63,7 +64,7 @@ export function payJailBail(state: GameState, playerId: string): boolean {
     actorId: playerId,
     icon: 'payments',
     tone: 'info',
-    text: `${player.name} paid $${JAIL_BAIL_AMOUNT} bail to leave Empire Jail.`,
+    text: `${player.name} khless ${formatDH(JAIL_BAIL_AMOUNT)} kafala o khrej mn l7ebs.`,
   })
   return true
 }
@@ -79,7 +80,7 @@ export function useJailFreeCard(state: GameState, playerId: string): boolean {
     actorId: playerId,
     icon: 'key',
     tone: 'gain',
-    text: `${player.name} used a Get Out of Jail Free card!`,
+    text: `${player.name} sta3mel wer9a dyal l5roj mn l7ebs!`,
   })
   return true
 }
@@ -87,5 +88,5 @@ export function useJailFreeCard(state: GameState, playerId: string): boolean {
 export function handleForcedBailOnThirdTurn(state: GameState, playerId: string): boolean {
   const player = getPlayer(state, playerId)
   releaseFromJail(state, playerId)
-  return chargePlayerOrCreateDebt(state, player.id, 'bank', JAIL_BAIL_AMOUNT, 'Mandatory 3rd-turn Jail bail')
+  return chargePlayerOrCreateDebt(state, player.id, 'bank', JAIL_BAIL_AMOUNT, 'Kafala ijbaria f dawra 3 mn l7ebs')
 }

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { CHARACTERS } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import { audioService } from '~/services/audio.service'
 import { useGameStore } from '~/stores/game.store'
 import { useLobbyStore } from '~/stores/lobby.store'
 import { useProfileStore } from '~/stores/profile.store'
+import { formatDH } from '~/utils/currency'
 import CharacterSelector from '~/components/characters/CharacterSelector.vue'
 import { ArrowLeft, ArrowRight, Bot, Users, SlidersHorizontal, MonitorSmartphone } from 'lucide-vue-next'
 
@@ -78,7 +80,7 @@ function startMatch() {
       <div class="flex items-center gap-3">
         <button
           type="button"
-          aria-label="Back"
+          :aria-label="DARIJA.nav.back"
           class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-dark-surface-container-high text-cream-white border border-dark-outline-variant shadow-md hover:text-golden-yellow"
           @click="step === 2 ? (step = 1) : navigateTo('/')"
         >
@@ -86,20 +88,20 @@ function startMatch() {
         </button>
         <div>
           <h1 class="font-headline text-display-lg-mobile sm:text-display-lg text-golden-yellow leading-none">
-            {{ step === 1 ? 'Select Game Mode' : 'Choose Your Mogul' }}
+            {{ step === 1 ? 'Khtar tar9at l3ba' : 'Khtar Chakhsiya o Pion 3D' }}
           </h1>
           <p class="font-body text-body-md text-dark-on-surface-variant">
             {{
               step === 1
-                ? 'Choose Solo AI or Local Pass & Play and customize match rules'
-                : 'Pick unique characters and board tokens for every seat'
+                ? 'L3eb m3a botat wla m3a s7abek f nefs l-pc o gad l9awanin'
+                : 'Khtar chakhsiya o pion 3D mokhtalf l kol l3ab'
             }}
           </p>
         </div>
       </div>
 
       <span class="px-4 py-2 rounded-full bg-dark-surface-container border border-dark-outline-variant font-label text-label-sm text-cream-white">
-        STEP {{ step }} OF 2
+        MAR7ALA {{ step }} MN 2
       </span>
     </header>
 
@@ -117,25 +119,25 @@ function startMatch() {
           @click="lobbyStore.setSetupMode('solo')"
         >
           <div class="relative rounded-lg overflow-hidden aspect-[4/3] bg-dark-surface-container-lowest w-full">
-            <img src="/images/char_businessman.jpg" alt="Solo Adventure" class="w-full h-full object-cover object-top" />
+            <img src="/images/char_businessman.jpg" alt="L3eb m3a botat" class="w-full h-full object-cover object-top" />
             <span
               v-if="lobbyStore.setupMode === 'solo'"
               class="absolute top-3 left-3 px-3 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"
             >
-              SELECTED
+              MOKHTAR
             </span>
           </div>
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
-              <h2 class="font-headline text-headline-lg text-cream-white">Solo Adventure</h2>
+              <h2 class="font-headline text-headline-lg text-cream-white">{{ DARIJA.nav.playAgainstAI }}</h2>
               <Bot class="w-6 h-6 text-golden-yellow" />
             </div>
             <p class="font-body text-body-md text-dark-on-surface-variant">
-              Challenge rule-based AI moguls with Easy, Normal, or Hard bidding, trading, and building tactics.
+              T7adda botat b mostawa khfif, mtewst, wla s3ib f dlala, tbdal, o lbina2.
             </p>
           </div>
           <div class="flex items-center gap-2 pt-2 border-t border-dark-outline-variant text-golden-yellow">
-            <span class="font-label text-label-sm">1 Human vs 1–7 AI Opponents · Up to 8 Players</span>
+            <span class="font-label text-label-sm">Nta dedd 1–7 botat · 7ta l 8 l3aba</span>
           </div>
         </button>
 
@@ -147,32 +149,32 @@ function startMatch() {
           @click="lobbyStore.setSetupMode('local')"
         >
           <div class="relative rounded-lg overflow-hidden aspect-[4/3] bg-dark-surface-container-lowest w-full">
-            <img src="/images/city_isometric_center.jpg" alt="Local Multiplayer" class="w-full h-full object-cover" />
+            <img src="/images/city_isometric_center.jpg" alt="L3eb m3a s7abek" class="w-full h-full object-cover" />
             <span
               v-if="lobbyStore.setupMode === 'local'"
               class="absolute top-3 left-3 px-3 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"
             >
-              SELECTED
+              MOKHTAR
             </span>
             <span
               v-else
               class="absolute top-3 left-3 px-3 py-1 rounded-full bg-light-tertiary text-light-on-tertiary font-label text-label-sm"
             >
-              PASS &amp; PLAY
+              NEFS L-PC
             </span>
           </div>
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
-              <h2 class="font-headline text-headline-lg text-cream-white">Local Multiplayer</h2>
+              <h2 class="font-headline text-headline-lg text-cream-white">{{ DARIJA.nav.playWithFriends }}</h2>
               <Users class="w-6 h-6 text-dark-tertiary" />
             </div>
             <p class="font-body text-body-md text-dark-on-surface-variant">
-              Play with 2–8 friends on the same device with optional AI bots filling vacant seats.
+              L3eb m3a 2–8 s7abek f nefs l-pc wla tlifoun m3a imkaniya tzid botat.
             </p>
           </div>
           <div class="flex items-center gap-2 pt-2 border-t border-dark-outline-variant text-dark-tertiary">
             <MonitorSmartphone class="w-4 h-4" />
-            <span class="font-label text-label-sm">2–8 Players · Same Device</span>
+            <span class="font-label text-label-sm">2–8 l3aba · Nefs Jihaz</span>
           </div>
         </button>
       </section>
@@ -180,14 +182,14 @@ function startMatch() {
       <!-- Match Rules -->
       <section class="lg:col-span-5 rounded-xl bg-dark-surface-container/95 border border-dark-outline-variant p-6 shadow-2xl flex flex-col gap-4">
         <header class="pb-2 border-b border-dark-outline-variant flex items-center justify-between">
-          <h2 class="font-headline text-headline-md text-golden-yellow">Match Rules</h2>
+          <h2 class="font-headline text-headline-md text-golden-yellow">9awanin dyal l3ba</h2>
           <SlidersHorizontal class="w-5 h-5 text-golden-yellow" />
         </header>
 
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between">
-            <span class="font-label text-label-sm text-dark-on-surface-variant">Number of Players (2–8)</span>
-            <span class="font-mono text-mono-md text-golden-yellow">{{ lobbyStore.playerCount }} Seats</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant">3adad l3aba (2–8)</span>
+            <span class="font-mono text-mono-md text-golden-yellow">{{ lobbyStore.playerCount }} Blayess</span>
           </div>
           <div class="grid grid-cols-7 gap-1.5">
             <button
@@ -209,27 +211,31 @@ function startMatch() {
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <span class="font-label text-label-sm text-dark-on-surface-variant">AI Difficulty</span>
+          <span class="font-label text-label-sm text-dark-on-surface-variant">Mostawa dyal Botat</span>
           <div class="grid grid-cols-3 gap-2">
             <button
-              v-for="d in (['easy', 'normal', 'hard'] as const)"
-              :key="d"
+              v-for="d in ([
+                { id: 'easy', label: 'Khfif' },
+                { id: 'normal', label: 'Mtewst' },
+                { id: 'hard', label: 'S3ib' },
+              ] as const)"
+              :key="d.id"
               type="button"
-              class="h-11 rounded-md font-label text-label-lg capitalize"
+              class="h-11 rounded-md font-label text-label-lg"
               :class="
-                lobbyStore.aiDifficulty === d
+                lobbyStore.aiDifficulty === d.id
                   ? 'bg-light-primary text-light-on-primary border-b-4 border-dark-on-primary'
                   : 'bg-dark-surface-container-high border border-dark-outline-variant text-cream-white'
               "
-              @click="lobbyStore.aiDifficulty = d"
+              @click="lobbyStore.aiDifficulty = d.id"
             >
-              {{ d }}
+              {{ d.label }}
             </button>
           </div>
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <span class="font-label text-label-sm text-dark-on-surface-variant">Starting Cash</span>
+          <span class="font-label text-label-sm text-dark-on-surface-variant">Flouss dyal lbdaya</span>
           <div class="grid grid-cols-3 gap-2">
             <button
               v-for="c in ([1000, 1500, 2000] as const)"
@@ -243,13 +249,13 @@ function startMatch() {
               "
               @click="lobbyStore.startingCash = c"
             >
-              ${{ c.toLocaleString() }}
+              {{ formatDH(c) }}
             </button>
           </div>
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <span class="font-label text-label-sm text-dark-on-surface-variant">Game Pace</span>
+          <span class="font-label text-label-sm text-dark-on-surface-variant">Sor3a dyal l3ba</span>
           <div class="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -261,7 +267,7 @@ function startMatch() {
               "
               @click="lobbyStore.pace = 'classic'"
             >
-              Classic Mode
+              Classique
             </button>
             <button
               type="button"
@@ -273,7 +279,7 @@ function startMatch() {
               "
               @click="lobbyStore.pace = 'quick'"
             >
-              Quick (25 Rnds)
+              Zerbana (25 Dawra)
             </button>
           </div>
         </div>
@@ -281,11 +287,11 @@ function startMatch() {
         <!-- Optional House Rules -->
         <div class="flex flex-col gap-2 pt-2 border-t border-dark-outline-variant text-body-md">
           <label class="flex items-center justify-between cursor-pointer">
-            <span class="text-cream-white">Free Parking Jackpot Pot</span>
+            <span class="text-cream-white">Jackpot f Parking fabor</span>
             <input v-model="lobbyStore.freeParkingJackpot" type="checkbox" class="rounded w-4 h-4 accent-emerald-green" />
           </label>
           <label class="flex items-center justify-between cursor-pointer">
-            <span class="text-cream-white">Double Salary ($400) on Landing on GO</span>
+            <span class="text-cream-white">400 DH ila w9efti nichan f Départ</span>
             <input v-model="lobbyStore.doubleGoBonus" type="checkbox" class="rounded w-4 h-4 accent-emerald-green" />
           </label>
         </div>
@@ -310,8 +316,8 @@ function startMatch() {
             @click="activeSlotIdx = idx"
           >
             <img :src="CHARACTERS[slot.characterId].image" :alt="slot.name" class="w-5 h-5 rounded-full object-cover" />
-            <span>P{{ idx + 1 }} · {{ slot.name || `Player ${idx + 1}` }}</span>
-            <span class="opacity-80">({{ lobbyStore.setupMode === 'solo' && idx > 0 ? 'AI' : slot.isAI ? 'AI' : 'Human' }})</span>
+            <span>L{{ idx + 1 }} · {{ slot.name || `L3ab ${idx + 1}` }}</span>
+            <span class="opacity-80">({{ lobbyStore.setupMode === 'solo' && idx > 0 ? 'Bot' : slot.isAI ? 'Bot' : 'Inssan' }})</span>
           </button>
         </div>
 
@@ -321,7 +327,7 @@ function startMatch() {
             v-model="currentSlot.name"
             type="text"
             maxlength="20"
-            placeholder="Player name"
+            placeholder="Smiyet l3ab"
             class="rounded-md bg-dark-surface-container-high border border-dark-outline-variant px-3 py-1.5 text-body-md text-cream-white"
           />
           <label
@@ -329,7 +335,7 @@ function startMatch() {
             class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-dark-surface-container-high border border-dark-outline-variant cursor-pointer font-label text-label-sm"
           >
             <input v-model="currentSlot.isAI" type="checkbox" class="rounded accent-golden-yellow" />
-            <span>AI Controlled</span>
+            <span>Bot yl3eb f blasto</span>
           </label>
         </div>
       </div>
@@ -339,14 +345,14 @@ function startMatch() {
         v-model:token-id="currentSlot.tokenId"
         :taken-characters="takenByOthers"
         :taken-tokens="takenTokensByOthers"
-        :badge-text="`SELECTED FOR PLAYER ${activeSlotIdx + 1}`"
+        :badge-text="`MOKHTAR L L3AB ${activeSlotIdx + 1}`"
       />
     </main>
 
     <!-- Footer CTA -->
     <footer class="flex items-center justify-between gap-4 max-w-7xl w-full mx-auto pt-2 border-t border-dark-outline-variant/50">
       <span class="font-label text-label-sm text-dark-on-surface-variant">
-        Mode: {{ lobbyStore.setupMode === 'solo' ? `Solo (${lobbyStore.aiDifficulty} AI)` : 'Local Pass & Play' }} · ${{ lobbyStore.startingCash.toLocaleString() }} Starting Cash
+        {{ lobbyStore.setupMode === 'solo' ? DARIJA.nav.playAgainstAI : DARIJA.nav.playWithFriends }} · {{ formatDH(lobbyStore.startingCash) }} f lbdaya
       </span>
 
       <button
@@ -355,7 +361,7 @@ function startMatch() {
         class="inline-flex items-center gap-2 h-11 px-8 rounded-md bg-light-primary text-light-on-primary border-b-4 border-dark-on-primary shadow-xl hover:brightness-110 font-headline text-headline-md"
         @click="step = 2"
       >
-        <span>Choose Characters</span>
+        <span>Khtar Chakhsiya</span>
         <ArrowRight class="w-5 h-5" />
       </button>
 
@@ -365,7 +371,7 @@ function startMatch() {
         class="inline-flex items-center gap-2 h-11 px-8 rounded-md bg-light-primary text-light-on-primary border-b-4 border-dark-on-primary shadow-xl hover:brightness-110 font-headline text-headline-md"
         @click="startMatch"
       >
-        <span>Confirm &amp; Enter Empire City</span>
+        <span>{{ DARIJA.nav.startGame }}</span>
         <ArrowRight class="w-5 h-5" />
       </button>
     </footer>

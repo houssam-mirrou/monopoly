@@ -2,9 +2,11 @@
 import { animationManager } from '~/animations/animationManager'
 import { animationPresentation } from '~/animations/animationState'
 import { BOARD_SPACES } from '~/data/board'
+import { DARIJA } from '~/data/i18n'
 import { BoardScene } from '~/rendering/boardScene'
 import { useSettingsStore } from '~/stores/settings.store'
 import type { GameState, PlayerState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import BoardTile from '~/components/board/BoardTile.vue'
 import { ZoomIn, ZoomOut, RotateCcw, Box, FastForward, ShieldAlert, Footprints } from 'lucide-vue-next'
 
@@ -192,7 +194,7 @@ onUnmounted(() => {
         >
           <ShieldAlert class="w-3.5 h-3.5 shrink-0" />
           <span class="font-label text-label-sm truncate">
-            POLICE ALERT: {{ animationPresentation.policeAlert.playerName }} arrested!
+            BOLISSI! {{ animationPresentation.policeAlert.playerName }} mcha l7ebs!
           </span>
         </div>
 
@@ -205,7 +207,7 @@ onUnmounted(() => {
           <span class="font-label text-label-sm truncate">
             {{ movingPlayer.name }} → {{ BOARD_SPACES[animationPresentation.movingDisplaySpaceId]?.shortName }}
             <span v-if="animationPresentation.remainingSteps > 0" class="text-golden-yellow font-mono">
-              ({{ animationPresentation.remainingSteps }} left)
+              (b9at {{ animationPresentation.remainingSteps }})
             </span>
           </span>
         </div>
@@ -217,7 +219,7 @@ onUnmounted(() => {
           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-[11px] font-label text-golden-yellow hover:bg-dark-surface-bright"
           @click="animationManager.skipAll()"
         >
-          <FastForward class="w-3 h-3" /> Skip
+          <FastForward class="w-3 h-3" /> {{ DARIJA.gameplay.pass }}
         </button>
       </div>
 
@@ -225,8 +227,8 @@ onUnmounted(() => {
       <div class="flex items-center gap-1 bg-dark-surface-container/90 backdrop-blur-md border border-dark-outline-variant rounded-full p-1 shadow-lg shrink-0 ml-auto">
         <button
           type="button"
-          title="Zoom In"
-          aria-label="Zoom In"
+          title="Zid f zoom"
+          aria-label="Zid f zoom"
           class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright"
           @click="adjustZoom(0.15)"
         >
@@ -234,8 +236,8 @@ onUnmounted(() => {
         </button>
         <button
           type="button"
-          title="Zoom Out"
-          aria-label="Zoom Out"
+          title="N9ess zoom"
+          aria-label="N9ess zoom"
           class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright"
           @click="adjustZoom(-0.15)"
         >
@@ -243,8 +245,8 @@ onUnmounted(() => {
         </button>
         <button
           type="button"
-          title="Toggle 2.5D Perspective"
-          aria-label="Toggle 2.5D Tilt"
+          title="Beddel camera 3D"
+          aria-label="Beddel camera 3D"
           class="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
           :class="tilt3D ? 'text-golden-yellow bg-dark-surface-bright' : 'text-cream-white'"
           @click="tilt3D = !tilt3D"
@@ -253,8 +255,8 @@ onUnmounted(() => {
         </button>
         <button
           type="button"
-          title="Reset Camera"
-          aria-label="Reset Camera"
+          title="Rejje3 camera"
+          aria-label="Rejje3 camera"
           class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright"
           @click="resetCamera"
         >
@@ -303,8 +305,8 @@ onUnmounted(() => {
                 class="w-6 h-6 sm:w-8 sm:h-8 rounded-md object-cover border border-cream-white/70 shrink-0"
               />
               <div class="hidden sm:block">
-                <span class="font-headline text-title-md text-cream-white block leading-none">CHANCE</span>
-                <span class="font-label text-label-sm text-cream-white/90 block">Draw Card</span>
+                <span class="font-headline text-title-md text-cream-white block leading-none">{{ DARIJA.gameplay.chance.toUpperCase() }}</span>
+                <span class="font-label text-label-sm text-cream-white/90 block">Jbed wer9a</span>
               </div>
             </div>
 
@@ -315,7 +317,7 @@ onUnmounted(() => {
                   EMPIRE CITY
                 </span>
                 <span class="font-label text-[9px] sm:text-label-sm text-cream-white">
-                  {{ gameState.mode === 'online' ? 'ONLINE MULTIPLAYER' : gameState.mode === 'solo' ? 'SOLO VS AI' : 'PASS & PLAY' }}
+                  {{ gameState.mode === 'online' ? 'L3EB ONLINE' : gameState.mode === 'solo' ? 'DEDD BOTAT' : 'M3A S7ABEK' }}
                 </span>
               </div>
 
@@ -323,7 +325,7 @@ onUnmounted(() => {
                 v-if="gameState.rules.freeParkingJackpot && gameState.freeParkingPot > 0"
                 class="px-3 py-0.5 rounded-full bg-emerald-green/95 border border-cream-white text-white font-mono text-mono-md shadow-lg tabular-nums"
               >
-                Jackpot: ${{ gameState.freeParkingPot }}
+                Jackpot: {{ formatDH(gameState.freeParkingPot) }}
               </div>
             </div>
 
@@ -331,12 +333,12 @@ onUnmounted(() => {
             <div class="relative z-10 self-end -rotate-12 deck-stack rounded-lg bg-light-tertiary border-2 border-cream-white p-1.5 sm:p-2 flex items-center gap-1.5">
               <img
                 src="/images/icon_chest.jpg"
-                alt="Community Chest"
+                alt="Sando9 lmfaja2at"
                 class="w-6 h-6 sm:w-8 sm:h-8 rounded-md object-cover border border-cream-white/70 shrink-0"
               />
               <div class="hidden sm:block">
-                <span class="font-headline text-title-md text-cream-white block leading-none">COMMUNITY</span>
-                <span class="font-label text-label-sm text-cream-white/90 block">Chest</span>
+                <span class="font-headline text-title-md text-cream-white block leading-none">SANDO9</span>
+                <span class="font-label text-label-sm text-cream-white/90 block">Lmfaja2at</span>
               </div>
             </div>
           </div>

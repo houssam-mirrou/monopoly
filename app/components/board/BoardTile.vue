@@ -2,6 +2,7 @@
 import { COLOR_GROUP_META } from '~/data/board'
 import { useSettingsStore } from '~/stores/settings.store'
 import type { BoardSpace, PlayerState, PropertyState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import CharacterTokenSvg from '~/components/characters/CharacterTokenSvg.vue'
 import { Train, Zap, Droplets, Car, ArrowLeft, Gavel, DollarSign } from 'lucide-vue-next'
 
@@ -69,7 +70,7 @@ const barContainerClass = computed(() => {
     type="button"
     :style="{ gridColumn: col, gridRow: row }"
     :data-space-id="space.id"
-    :aria-label="`${space.name}${space.price ? ` $${space.price}` : ''}`"
+    :aria-label="`${space.name}${space.price ? ` ${formatDH(space.price)}` : ''}`"
     class="relative bg-cream-white text-light-on-surface border border-light-outline-variant/60 flex items-center text-center cursor-pointer transition-transform duration-state-change hover:z-20 hover:scale-[1.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-golden-yellow overflow-hidden"
     :class="[
       isCorner ? 'flex-col justify-center' : isHorizontalSide ? 'flex-col justify-between' : 'flex-row justify-between',
@@ -129,21 +130,21 @@ const barContainerClass = computed(() => {
 
       <span
         v-if="space.price"
-        class="font-mono text-[7px] sm:text-[8px] text-light-on-surface-variant font-bold tabular-nums"
+        class="font-mono text-[6px] sm:text-[7px] text-light-on-surface-variant font-bold tabular-nums"
       >
-        ${{ space.price }}
+        {{ formatDH(space.price) }}
       </span>
       <span
         v-else-if="space.type === 'go'"
-        class="font-mono text-[7px] sm:text-[8px] text-emerald-green font-bold"
+        class="font-mono text-[6px] sm:text-[7px] text-emerald-green font-bold"
       >
-        +$200
+        +200 DH
       </span>
       <span
         v-else-if="space.taxAmount"
-        class="font-mono text-[7px] sm:text-[8px] text-vibrant-red font-bold"
+        class="font-mono text-[6px] sm:text-[7px] text-vibrant-red font-bold"
       >
-        -${{ space.taxAmount }}
+        -{{ formatDH(space.taxAmount) }}
       </span>
     </div>
 
@@ -152,7 +153,7 @@ const barContainerClass = computed(() => {
       v-if="owner"
       class="absolute top-0.5 left-0.5 w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border border-cream-white shadow-sm z-10"
       :style="{ backgroundColor: owner.color }"
-      :title="`Owned by ${owner.name}`"
+      :title="`Mchri mn ${owner.name}`"
     />
 
     <!-- Mortgaged Tag -->
@@ -160,7 +161,7 @@ const barContainerClass = computed(() => {
       v-if="propertyState?.mortgaged"
       class="absolute inset-x-0 bottom-0 bg-vibrant-red/90 text-white text-[6px] font-label font-bold uppercase tracking-wider leading-tight"
     >
-      MORT
+      MRHOUN
     </span>
 
     <!-- Player Tokens occupying this space (up to 8 compact badges in 2D fallback / accessible occupancy markers) -->

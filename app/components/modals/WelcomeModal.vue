@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import gsap from 'gsap'
-import { MAX_USERNAME_LENGTH, MIN_USERNAME_LENGTH, validatePlayerName } from '~/networking/validation'
+import { DARIJA } from '~/data/i18n'
+import { MAX_USERNAME_LENGTH, validatePlayerName } from '~/networking/validation'
 import { audioService } from '~/services/audio.service'
 import { useProfileStore } from '~/stores/profile.store'
 import { useSettingsStore } from '~/stores/settings.store'
@@ -39,12 +40,12 @@ function handleSubmit() {
   touched.value = true
   submitError.value = ''
   if (!validation.value.valid) {
-    submitError.value = validation.value.reason ?? 'Please enter a valid name.'
+    submitError.value = validation.value.reason ?? DARIJA.validation.emptyName
     return
   }
   const res = profileStore.completeOnboarding(nameInput.value)
   if (!res.valid) {
-    submitError.value = res.reason ?? 'Invalid player name.'
+    submitError.value = res.reason ?? DARIJA.validation.invalidChars
     return
   }
   audioService.playSfx('ui_select')
@@ -85,7 +86,7 @@ function handleSubmit() {
             />
             <div class="absolute inset-0 bg-gradient-to-t from-deep-navy/80 via-transparent to-transparent" />
             <span class="absolute bottom-2 left-2.5 right-2.5 text-center px-2 py-0.5 rounded-full bg-deep-navy/90 border border-golden-yellow/60 font-label text-[11px] text-golden-yellow">
-              Empire City Concierge
+              {{ DARIJA.welcomeModal.conciergeLabel }}
             </span>
           </div>
         </div>
@@ -97,17 +98,17 @@ function handleSubmit() {
               id="welcome-modal-title"
               class="font-headline text-display-lg-mobile sm:text-display-lg text-golden-yellow leading-none"
             >
-              Welcome to Empire City!
+              {{ DARIJA.welcomeModal.title }}
             </h1>
             <p class="font-body text-body-lg text-cream-white mt-1.5">
-              Every empire starts with a name.
+              {{ DARIJA.welcomeModal.subtitle }}
             </p>
           </div>
 
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
               <label for="welcome-player-name" class="font-label text-label-sm text-cream-white uppercase">
-                Player Name
+                {{ DARIJA.welcomeModal.nameLabel }}
               </label>
               <span class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">
                 {{ trimmedLen }} / {{ MAX_USERNAME_LENGTH }}
@@ -122,7 +123,7 @@ function handleSubmit() {
               type="text"
               :maxlength="MAX_USERNAME_LENGTH"
               autocomplete="nickname"
-              placeholder="Enter your tycoon name..."
+              :placeholder="DARIJA.welcomeModal.namePlaceholder"
               class="w-full rounded-lg bg-dark-surface-container-lowest border-2 px-4 py-3 text-body-lg text-cream-white placeholder:text-dark-outline focus:outline-none transition-colors"
               :class="
                 (touched || nameInput.length > 0) && !validation.valid
@@ -141,13 +142,13 @@ function handleSubmit() {
               {{ submitError || validation.reason }}
             </p>
             <p v-else class="font-body text-body-sm text-dark-on-surface-variant">
-              {{ MIN_USERNAME_LENGTH }}–{{ MAX_USERNAME_LENGTH }} characters · Letters, numbers, and spaces
+              {{ DARIJA.welcomeModal.hintRules }}
             </p>
           </div>
 
           <p class="inline-flex items-start gap-2 rounded-lg bg-dark-surface-container-low border border-dark-outline-variant px-3 py-2 font-body text-body-sm text-dark-on-surface-variant">
             <UserCheck class="w-4 h-4 text-dark-primary shrink-0 mt-0.5" />
-            <span>Your chosen name will be visible to all players in lobbies, trades, and matches.</span>
+            <span>{{ DARIJA.welcomeModal.visibilityNotice }}</span>
           </p>
 
           <button
@@ -156,7 +157,7 @@ function handleSubmit() {
             :disabled="!validation.valid"
             class="w-full h-12 px-6 rounded-lg bg-light-primary text-light-on-primary border-b-4 border-dark-on-primary shadow-xl flex items-center justify-center gap-2 font-headline text-headline-md transition-transform duration-state-change hover:brightness-110 active:translate-y-0.5 disabled:opacity-40 disabled:pointer-events-none"
           >
-            <span>Continue</span>
+            <span>{{ DARIJA.welcomeModal.continueCta }}</span>
             <ArrowRight class="w-5 h-5" />
           </button>
         </form>

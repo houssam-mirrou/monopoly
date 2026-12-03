@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { DARIJA } from '~/data/i18n'
 import type { PlayerState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import HintIcon from '~/components/ui/HintIcon.vue'
 import { Dices, Banknote, KeyRound } from 'lucide-vue-next'
 
@@ -26,21 +28,21 @@ const emit = defineEmits<{
             class="w-24 h-24 rounded-xl object-cover border-4 border-light-error shadow-xl"
           />
           <span class="absolute -bottom-2 -right-3 px-3 py-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm shadow-md">
-            TURN {{ Math.min(3, player.jailTurns + 1) }} OF 3
+            DAWRA {{ Math.min(3, player.jailTurns + 1) }} MN 3
           </span>
         </div>
         <div class="flex items-center justify-center gap-1.5">
           <h2 class="font-headline text-display-lg text-cream-white leading-none">
-            <span :style="{ color: player.color }">{{ player.name }}</span> in Empire Jail!
+            <span :style="{ color: player.color }">{{ player.name }}</span> f {{ DARIJA.gameplay.jail }}!
           </h2>
           <HintIcon
-            title="Jail & Bail Rules"
-            text="Roll doubles for a free escape (up to 3 turns), pay $50 bail, or play a Get Out of Jail Free card. On Turn 3 without doubles, $50 bail is charged automatically."
+            :title="DARIJA.tooltips.jailTitle"
+            :text="DARIJA.tooltips.jailBody"
             position="bottom"
           />
         </div>
         <p class="font-body text-body-lg text-dark-on-surface-variant max-w-prose">
-          Choose how to get back onto the board this turn. You still collect rent while in Jail.
+          Khtar kifach tkhrej mn L7ebs had dawra. Mazal katakhod lkra dyal l3a9arat dyalek.
         </p>
       </header>
 
@@ -52,9 +54,9 @@ const emit = defineEmits<{
         >
           <span class="flex items-center gap-2 font-label text-label-lg">
             <Dices class="w-5 h-5" />
-            Roll for Doubles
+            Jreb double b zher
           </span>
-          <span class="font-label text-label-sm">FREE</span>
+          <span class="font-label text-label-sm">FABOR</span>
         </button>
 
         <button
@@ -65,9 +67,9 @@ const emit = defineEmits<{
         >
           <span class="flex items-center gap-2 font-label text-label-lg">
             <Banknote class="w-5 h-5" />
-            Pay Bail Fine
+            Khless l-kafala
           </span>
-          <span class="font-mono text-mono-md tabular-nums">-$50</span>
+          <span class="font-mono text-mono-md tabular-nums">{{ formatDH(-50, { signed: true }) }}</span>
         </button>
 
         <button
@@ -78,15 +80,15 @@ const emit = defineEmits<{
         >
           <span class="flex items-center gap-2 font-label text-label-lg">
             <KeyRound class="w-5 h-5 text-golden-yellow" />
-            Use Get Out of Jail Free Card
+            Sta3mel wer9a dyal l5roj mn l7ebs
           </span>
           <span class="font-mono text-mono-md text-dark-primary tabular-nums">
-            {{ player.jailFreeCards }} Owned
+            {{ player.jailFreeCards }} 3ndek
           </span>
         </button>
       </section>
       <div v-else class="font-label text-label-sm text-golden-yellow py-2">
-        Waiting for {{ player.name }} to decide...
+        Kantsenaw {{ player.name }} ykhtar...
       </div>
     </main>
   </div>

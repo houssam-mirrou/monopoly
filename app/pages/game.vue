@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { animationManager } from '~/animations/animationManager'
 import { animationPresentation } from '~/animations/animationState'
 import { BOARD_SPACES, COLOR_GROUP_META } from '~/data/board'
+import { DARIJA } from '~/data/i18n'
+import { formatDH } from '~/utils/currency'
 import { calculateRent } from '~/engine/boardEngine'
 import { getPlayerProperties } from '~/engine/economyEngine'
 import { getValidActions } from '~/engine/turnEngine'
@@ -52,6 +55,18 @@ const elapsedSeconds = ref(0)
 const autoReconnecting = ref(false)
 const reconnectError = ref('')
 let clockTimer: ReturnType<typeof setInterval> | null = null
+let hiddenAt: number | null = null
+
+function handleVisibilityChange() {
+  if (typeof document === 'undefined') return
+  if (document.hidden) {
+    hiddenAt = Date.now()
+  } else if (hiddenAt !== null) {
+    const elapsedHiddenMs = Date.now() - hiddenAt
+    hiddenAt = null
+    animationManager.recoverFromHiddenTab(elapsedHiddenMs)
+  }
+}
 
 async function attemptReconnect() {
   if (!profileStore.reconnectCredentials) return
@@ -63,7 +78,7 @@ async function attemptReconnect() {
       navigateTo('/lobby')
     }
   } catch (err) {
-    reconnectError.value = err instanceof Error ? err.message : 'Unable to reconnect to room.'
+    reconnectError.value = err instanceof Error ? err.message : DARIJA.multiplayer.roomUnavailable
   } finally {
     autoReconnecting.value = false
   }
@@ -79,6 +94,9 @@ onMounted(async () => {
       await attemptReconnect()
     }
   }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+  }
   clockTimer = setInterval(() => {
     if (gameStore.state && gameStore.state.phase !== 'GAME_OVER') {
       elapsedSeconds.value = Math.max(
@@ -91,6 +109,9 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer)
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }
 })
 
 const gs = computed(() => gameStore.state)
@@ -192,17 +213,17 @@ function handleMainMenu() {
     <!-- Missing Game / Auto-Reconnect Guard -->
     <div v-if="!gs" class="m-auto max-w-md w-full rounded-xl bg-dark-surface-container border-2 border-golden-yellow p-8 text-center flex flex-col items-center gap-4 shadow-2xl">
       <h1 class="font-headline text-headline-lg text-golden-yellow">
-        {{ autoReconnecting ? `Reconnecting to ${profileStore.reconnectCredentials?.roomCode}...` : 'No Active Match' }}
+        {{ autoReconnecting ? `${DARIJA.multiplayer.reconnecting} (${profileStore.reconnectCredentials?.roomCode})` : DARIJA.gameplay.noActiveMatch }}
       </h1>
       <p class="font-body text-body-md text-dark-on-surface-variant">
         <template v-if="autoReconnecting">
-          Restoring your WebRTC session and syncing the authoritative board state.
+          {{ DARIJA.multiplayer.reconnecting }}
         </template>
         <template v-else-if="reconnectError">
           {{ reconnectError }}
         </template>
         <template v-else>
-          Start a new Solo AI, Local Pass &amp; Play, or Online Multiplayer match from the menu.
+          {{ DARIJA.gameplay.noActiveMatchHint }}
         </template>
       </p>
       <div class="flex items-center gap-3 flex-wrap justify-center">
@@ -212,13 +233,13 @@ function handleMainMenu() {
           class="h-11 px-5 rounded-md bg-golden-yellow text-dark-on-secondary border-b-4 border-light-secondary font-label text-label-lg"
           @click="attemptReconnect"
         >
-          Retry Reconnect
+          {{ DARIJA.gameplay.retryReconnect }}
         </button>
         <NuxtLink
           to="/"
           class="h-11 px-6 rounded-md bg-light-primary text-light-on-primary border-b-4 border-dark-on-primary inline-flex items-center font-label text-label-lg"
         >
-          Return to Main Menu
+          {{ DARIJA.nav.returnToMenu }}
         </NuxtLink>
       </div>
     </div>
@@ -229,11 +250,11 @@ function handleMainMenu() {
         <div class="flex items-center gap-2 flex-wrap">
           <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-dark-surface-container/95 backdrop-blur-md border border-dark-outline-variant shadow-md">
             <Crown class="w-4 h-4 text-golden-yellow" />
-            <span class="font-headline text-title-md sm:text-title-lg text-golden-yellow">MONOPOLY: EMPIRE CITY</span>
+            <span class="font-headline text-title-md sm:text-title-lg text-golden-yellow">{{ DARIJA.brand.gameTitle }}</span>
           </div>
 
           <span class="px-3 py-1.5 rounded-full bg-dark-surface-container/95 border border-dark-outline-variant font-mono text-mono-md text-cream-white tabular-nums">
-            ROUND {{ gs.round }} · {{ formattedClock }}
+            {{ DARIJA.gameplay.roundLabel(gs.round, formattedClock) }}
           </span>
 
           <ConnectionStatusBadge
@@ -248,7 +269,7 @@ function handleMainMenu() {
             v-if="gameStore.aiThinking"
             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-golden-yellow/20 border border-golden-yellow text-golden-yellow font-label text-label-sm"
           >
-            <Bot class="w-3.5 h-3.5" /> AI Thinking...
+            <Bot class="w-3.5 h-3.5" /> {{ DARIJA.gameplay.aiThinking }}
           </span>
         </div>
 
@@ -260,11 +281,11 @@ function handleMainMenu() {
               @click="gameStore.activeModal = 'portfolio'"
             >
               <FolderOpen class="w-4 h-4 text-golden-yellow" />
-              <span>Portfolio ({{ localOwnedCount }})</span>
+              <span>{{ DARIJA.gameplay.myProperties }} ({{ localOwnedCount }})</span>
             </button>
             <HintIcon
-              title="Portfolio & Construction"
-              text="View your properties, build Houses or Hotels when you hold a monopoly, or mortgage properties to raise cash."
+              :title="DARIJA.tooltips.portfolioTitle"
+              :text="DARIJA.tooltips.portfolioBody"
               position="bottom"
             />
           </div>
@@ -275,14 +296,14 @@ function handleMainMenu() {
             @click="showFeed = !showFeed"
           >
             <ScrollText class="w-4 h-4 text-dark-tertiary" />
-            <span class="hidden sm:inline">Activity Feed</span>
+            <span class="hidden sm:inline">{{ DARIJA.gameplay.activityFeed }}</span>
           </button>
 
           <button
             type="button"
             data-testid="quick-mute-btn"
-            :aria-label="settingsStore.muted ? 'Unmute audio' : 'Mute audio'"
-            :title="settingsStore.muted ? 'Unmute all audio' : 'Mute all audio'"
+            :aria-label="settingsStore.muted ? DARIJA.settings.unmuteAudio : DARIJA.settings.muteAudio"
+            :title="settingsStore.muted ? DARIJA.settings.unmuteAudio : DARIJA.settings.muteAudio"
             class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high border border-dark-outline-variant shadow-md transition-colors"
             :class="settingsStore.muted ? 'text-vibrant-red border-vibrant-red/60' : 'text-dark-primary hover:text-golden-yellow'"
             @click="settingsStore.toggleMute()"
@@ -293,7 +314,7 @@ function handleMainMenu() {
 
           <button
             type="button"
-            aria-label="Open settings"
+            :aria-label="DARIJA.nav.settings"
             class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container-high text-cream-white border border-dark-outline-variant shadow-md hover:text-golden-yellow"
             @click="gameStore.activeModal = 'settings'"
           >
@@ -302,21 +323,30 @@ function handleMainMenu() {
         </div>
       </header>
 
+      <!-- Spectator Mode Banner -->
+      <div
+        v-if="mpStore.isSpectator"
+        data-testid="spectator-banner"
+        class="relative z-20 max-w-4xl mx-auto w-full px-3.5 py-2 rounded-lg bg-royal-blue/90 border border-golden-yellow/70 flex items-center justify-center text-center text-body-sm text-cream-white font-label"
+      >
+        {{ DARIJA.multiplayer.spectatorBanner }}
+      </div>
+
       <!-- Guided Tutorial & Visual Event Banner -->
       <div
         v-if="settingsStore.guidedTutorial && gs.round <= 2"
         class="relative z-20 max-w-4xl mx-auto w-full px-3.5 py-2 rounded-lg bg-deep-navy/95 border border-golden-yellow/70 flex items-center justify-between gap-3 text-body-sm text-cream-white"
       >
         <span>
-          <strong class="text-golden-yellow font-label">Tip:</strong>
-          Roll Dice to move clockwise across the 40-space board. Tap any tile to inspect its rent schedule or mortgage value.
+          <strong class="text-golden-yellow font-label">Nasiha:</strong>
+          {{ DARIJA.tooltips.diceBody }}
         </span>
         <button
           type="button"
           class="font-label text-label-sm text-golden-yellow shrink-0 hover:underline"
           @click="settingsStore.guidedTutorial = false; settingsStore.persist()"
         >
-          Dismiss
+          {{ DARIJA.gameplay.dismiss }}
         </button>
       </div>
 
@@ -370,34 +400,37 @@ function handleMainMenu() {
                 <h3 class="font-headline text-headline-md leading-none truncate">{{ selectedSpace.name }}</h3>
                 <span class="font-label text-label-sm uppercase">
                   <template v-if="selectedSpaceOwner">
-                    Owned by
+                    {{ DARIJA.deed.ownerLabel }}:
                     <strong
                       class="px-1.5 py-0.5 rounded bg-deep-navy/85"
                       :style="{ color: selectedSpaceOwner.color }"
                     >
                       {{ selectedSpaceOwner.name }}
                     </strong>
-                    {{ selectedSpaceProp?.mortgaged ? ' · Mortgaged' : '' }}
+                    {{ selectedSpaceProp?.mortgaged ? ` · ${DARIJA.gameplay.mortgagedTag}` : '' }}
                   </template>
                   <template v-else>
                     {{
                       selectedSpace.price
-                        ? `${selectedGroupMeta?.label ?? selectedSpace.type} · Unowned`
+                        ? `${selectedGroupMeta?.label ?? selectedSpace.type} · ${DARIJA.gameplay.available}`
                         : selectedSpace.type.toUpperCase()
                     }}
                   </template>
                 </span>
               </div>
               <span class="font-mono text-mono-lg tabular-nums shrink-0 ml-2">
-                {{ selectedSpace.price ? `$${selectedSpace.price}` : selectedSpace.taxAmount ? `-$${selectedSpace.taxAmount}` : 'Event' }}
+                {{ selectedSpace.price ? formatDH(selectedSpace.price) : selectedSpace.taxAmount ? `-${formatDH(selectedSpace.taxAmount)}` : DARIJA.gameplay.chance }}
               </span>
             </header>
 
             <div v-if="selectedSpace.rents" class="grid grid-cols-2 gap-1 text-light-on-surface-variant font-body text-body-md">
-              <span>Base Rent: <strong class="font-mono text-mono-md text-light-on-surface">${{ selectedSpace.rents[0] }}</strong></span>
-              <span>Hotel: <strong class="font-mono text-mono-md text-light-on-surface">${{ selectedSpace.rents[5] }}</strong></span>
+              <span>{{ DARIJA.deed.rentBase }}: <strong class="font-mono text-mono-md text-light-on-surface">{{ formatDH(selectedSpace.rents[0]) }}</strong></span>
+              <span>{{ DARIJA.deed.rentHotel }}: <strong class="font-mono text-mono-md text-light-on-surface">{{ formatDH(selectedSpace.rents[5]) }}</strong></span>
+              <span v-if="selectedSpace.mortgageValue" class="col-span-2 text-xs text-light-on-surface-variant">
+                {{ DARIJA.deed.mortgagePrice }}: <strong class="font-mono text-light-on-surface">{{ formatDH(selectedSpace.mortgageValue) }}</strong>
+              </span>
               <span v-if="selectedSpaceOwner" class="col-span-2 text-light-primary font-label text-label-sm">
-                Current Rent: ${{ calculateRent(gs, selectedSpace.id, gs.lastDice?.total ?? 7) }}
+                {{ DARIJA.deed.currentRent }}: {{ formatDH(calculateRent(gs, selectedSpace.id, gs.lastDice?.total ?? 7)) }}
               </span>
             </div>
             <p v-else class="font-body text-body-md text-light-on-surface-variant">
@@ -434,8 +467,8 @@ function handleMainMenu() {
             class="flex-1 rounded-lg bg-dark-surface-container/95 backdrop-blur-md border border-dark-outline-variant p-3.5 shadow-xl flex flex-col gap-2 min-h-[190px] max-h-[340px]"
           >
             <header class="flex items-center justify-between pb-1.5 border-b border-dark-outline-variant/60">
-              <h3 class="font-title text-title-md text-golden-yellow">Activity Feed</h3>
-              <span class="font-label text-label-sm text-dark-on-surface-variant">LIVE LOG</span>
+              <h3 class="font-title text-title-md text-golden-yellow">{{ DARIJA.gameplay.activityFeed }}</h3>
+              <span class="font-label text-label-sm text-dark-on-surface-variant">{{ DARIJA.gameplay.liveLog }}</span>
             </header>
             <ul class="flex-1 flex flex-col gap-1.5 overflow-y-auto pr-1" data-testid="activity-feed">
               <li
@@ -450,7 +483,7 @@ function handleMainMenu() {
                   'text-cream-white': entry.tone === 'info',
                 }"
               >
-                <span class="font-mono text-[11px] text-dark-outline mr-1.5">R{{ entry.round }}</span>
+                <span class="font-mono text-[11px] text-dark-outline mr-1.5">D{{ entry.round }}</span>
                 <span>{{ entry.text }}</span>
               </li>
             </ul>
@@ -479,11 +512,11 @@ function handleMainMenu() {
               @click="handleRollDice"
             >
               <Dices class="w-5 h-5" />
-              <span>{{ gs.canRollAgain ? 'Roll Doubles Again!' : 'Roll Dice' }}</span>
+              <span>{{ gs.canRollAgain ? DARIJA.gameplay.rollDoublesAgain : DARIJA.gameplay.rollDice }}</span>
             </button>
             <HintIcon
-              title="Dice & Doubles"
-              text="Roll equal dice for a bonus turn — but 3 consecutive doubles triggers an immediate police arrest!"
+              :title="DARIJA.tooltips.diceTitle"
+              :text="DARIJA.tooltips.diceBody"
             />
           </div>
 
@@ -496,7 +529,7 @@ function handleMainMenu() {
             @click="gameStore.dispatchAction({ type: 'BUY_PROPERTY', spaceId: currentPlayer.position })"
           >
             <Building class="w-4 h-4" />
-            <span>Buy ${{ BOARD_SPACES[currentPlayer.position]?.price }}</span>
+            <span>{{ DARIJA.gameplay.buyForPrice(BOARD_SPACES[currentPlayer.position]?.price ?? 0) }}</span>
           </button>
 
           <!-- Auction (when in PROPERTY_DECISION) -->
@@ -508,7 +541,7 @@ function handleMainMenu() {
             @click="gameStore.dispatchAction({ type: 'DECLINE_PROPERTY', spaceId: currentPlayer.position })"
           >
             <Gavel class="w-4 h-4 text-golden-yellow" />
-            <span>Auction</span>
+            <span>{{ DARIJA.gameplay.auction }}</span>
           </button>
 
           <!-- Trade -->
@@ -520,11 +553,11 @@ function handleMainMenu() {
               @click="gameStore.activeModal = 'trade'"
             >
               <ArrowLeftRight class="w-4 h-4 text-dark-tertiary" />
-              <span>Trade</span>
+              <span>{{ DARIJA.trading.title }}</span>
             </button>
             <HintIcon
-              title="Trading"
-              text="Negotiate cash, properties, and Get Out of Jail Free cards with any rival player or AI."
+              :title="DARIJA.tooltips.tradeTitle"
+              :text="DARIJA.tooltips.tradeBody"
             />
           </div>
 
@@ -538,11 +571,11 @@ function handleMainMenu() {
               @click="gameStore.dispatchAction({ type: 'END_TURN' })"
             >
               <SkipForward class="w-4 h-4" />
-              <span>End Turn</span>
+              <span>{{ DARIJA.gameplay.endTurn }}</span>
             </button>
             <HintIcon
-              title="End Turn"
-              text="Pass the dice to the next player after finishing builds, trades, or mortgages."
+              :title="DARIJA.tooltips.endTurnTitle"
+              :text="DARIJA.tooltips.endTurnBody"
             />
           </div>
         </div>
@@ -644,11 +677,13 @@ function handleMainMenu() {
         v-if="gs.mode === 'online'"
         :is-host="lobbyStore.isHost"
         :disconnected-guests="mpStore.disconnectedGuests"
+        :late-join-requests="mpStore.lateJoinRequests"
         :game-paused="mpStore.gamePausedForDisconnect"
         :host-unavailable-reason="mpStore.hostUnavailableReason"
         :reconnecting="mpStore.status === 'reconnecting'"
         @replace-with-a-i="(pid) => mpStore.replaceDisconnectedGuestWithAI(pid)"
         @toggle-pause="(p) => mpStore.togglePauseForDisconnect(p)"
+        @resolve-late-join="(id, dec) => mpStore.resolveLateJoin(id, dec)"
         @return-home="handleMainMenu"
       />
     </template>

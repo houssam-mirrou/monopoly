@@ -52,6 +52,7 @@ export const LobbySlotSchema = z.object({
   aiDifficulty: AIDifficultySchema,
   ready: z.boolean(),
   connected: z.boolean(),
+  reserved: z.boolean().optional(),
   lastSeenAt: z.number(),
 })
 
@@ -160,6 +161,7 @@ export const NetworkMessageSchema = z.discriminatedUnion('type', [
     preferredCharacter: CharacterIdSchema.optional(),
     preferredToken: TokenIdSchema.optional(),
     sessionId: z.string().min(4).max(80),
+    lateJoinMode: z.enum(['play', 'spectate']).optional(),
   }),
   z.object({
     type: z.literal('JOIN_ACCEPTED'),
@@ -245,6 +247,26 @@ export const NetworkMessageSchema = z.discriminatedUnion('type', [
     counterOffer: TradeOfferInputSchema.optional(),
     actionId: z.string().min(1),
     gameId: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('TRADE_CHAT'),
+    id: z.string().min(1).max(80),
+    fromPlayerId: z.string().min(1).max(80),
+    toPlayerId: z.string().min(1).max(80),
+    senderName: z.string().min(1).max(24),
+    text: z.string().min(1).max(240),
+    timestamp: z.number(),
+  }),
+  z.object({
+    type: z.literal('LATE_JOIN_PENDING'),
+    roomCode: z.string().regex(/^[A-Z0-9]{6}$/),
+    message: z.string().min(1).max(200),
+  }),
+  z.object({
+    type: z.literal('SPECTATE_ACCEPTED'),
+    playerId: z.string().min(1),
+    lobby: LobbyStateSchema,
+    state: GameStateSchema,
   }),
   z.object({
     type: z.literal('PING'),

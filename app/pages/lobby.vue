@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { DARIJA } from '~/data/i18n'
+import { formatDH } from '~/utils/currency'
 import { CHARACTERS, CHARACTER_LIST } from '~/data/characters'
 import { TOKENS, TOKEN_LIST } from '~/data/tokens'
 import { canStartLobbyMatch } from '~/networking/roomManager'
@@ -76,7 +78,7 @@ const localTokenId = computed(() =>
 )
 
 const startEligibility = computed(() =>
-  room.value ? canStartLobbyMatch(room.value) : { allowed: false, reason: 'No active room.' },
+  room.value ? canStartLobbyMatch(room.value) : { allowed: false, reason: DARIJA.multiplayer.roomUnavailable },
 )
 
 const inviteUrl = computed(() => {
@@ -109,7 +111,7 @@ function handleStartGame() {
   startError.value = ''
   const res = mpStore.startOnlineGame()
   if (!res.ok) {
-    startError.value = res.reason ?? 'Cannot start match.'
+    startError.value = res.reason ?? DARIJA.multiplayer.roomUnavailable
     return
   }
   navigateTo('/game')
@@ -127,15 +129,15 @@ function handleLeaveRoom() {
   <div class="min-h-screen w-full flex flex-col justify-between bg-gradient-to-br from-dark-surface-container-lowest via-deep-navy to-dark-surface-container-low px-4 sm:px-gutter-xl py-gutter-lg gap-5">
     <!-- Empty / Expired Room Guard -->
     <div v-if="!room" class="m-auto max-w-md w-full rounded-xl bg-dark-surface-container border-2 border-dark-outline-variant p-8 text-center flex flex-col items-center gap-4 shadow-2xl">
-      <h1 class="font-headline text-headline-lg text-golden-yellow">No Active Online Lobby</h1>
+      <h1 class="font-headline text-headline-lg text-golden-yellow">{{ DARIJA.multiplayer.roomUnavailable }}</h1>
       <p class="font-body text-body-md text-dark-on-surface-variant">
-        Create a new private room or join an existing match with a 6-character code.
+        {{ DARIJA.nav.createRoom }} wla {{ DARIJA.nav.joinRoom }} b 6 dyal l7rouf.
       </p>
       <NuxtLink
         to="/online"
         class="h-11 px-6 rounded-md bg-light-primary text-light-on-primary border-b-4 border-dark-on-primary inline-flex items-center font-label text-label-lg"
       >
-        Go to Online Menu
+        {{ DARIJA.nav.playOnline }}
       </NuxtLink>
     </div>
 
@@ -144,11 +146,11 @@ function handleLeaveRoom() {
       <header class="flex items-center justify-between gap-4 flex-wrap max-w-7xl w-full mx-auto">
         <div class="flex items-center gap-3 flex-wrap">
           <h1 class="font-headline text-display-lg-mobile sm:text-display-lg text-golden-yellow leading-none">
-            PLAYERS ({{ occupiedCount }} / 8)
+            {{ DARIJA.multiplayer.players.toUpperCase() }} ({{ occupiedCount }} / 8)
           </h1>
           <HintIcon
-            title="8-Player P2P Lobby"
-            text="Share the 6-character code or Invite Link with friends. The host can also fill vacant seats with AI bots and customize rules before starting."
+            :title="DARIJA.tooltips.lobbyTitle"
+            :text="DARIJA.tooltips.lobbyBody"
             position="bottom"
           />
           <ConnectionStatusBadge
@@ -164,7 +166,7 @@ function handleLeaveRoom() {
           class="inline-flex items-center gap-2 h-10 px-4 rounded-md bg-light-error text-light-on-error border border-dark-error/40 font-label text-label-sm shadow-md hover:brightness-110"
           @click="handleLeaveRoom"
         >
-          <LogOut class="w-4 h-4" /> Leave Room
+          <LogOut class="w-4 h-4" /> {{ DARIJA.nav.leaveRoom }}
         </button>
       </header>
 
@@ -172,7 +174,7 @@ function handleLeaveRoom() {
       <section class="max-w-7xl w-full mx-auto rounded-xl bg-dark-surface-container/95 border-2 border-golden-yellow/80 p-4 sm:p-5 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-4 flex-wrap justify-center md:justify-start">
           <div>
-            <span class="font-label text-label-sm text-dark-on-surface-variant uppercase block">Room Code</span>
+            <span class="font-label text-label-sm text-dark-on-surface-variant uppercase block">{{ DARIJA.nav.roomCode }}</span>
             <span class="font-mono text-display-lg text-golden-yellow tracking-[0.2em] leading-none" data-testid="lobby-room-code">
               {{ room.roomCode }}
             </span>
@@ -185,7 +187,7 @@ function handleLeaveRoom() {
           >
             <Check v-if="copiedType === 'code'" class="w-4 h-4 text-dark-primary" />
             <Copy v-else class="w-4 h-4 text-golden-yellow" />
-            <span>{{ copiedType === 'code' ? 'Code Copied!' : 'Copy Code' }}</span>
+            <span>{{ copiedType === 'code' ? DARIJA.multiplayer.copiedCode : DARIJA.multiplayer.copyCode }}</span>
           </button>
 
           <button
@@ -195,12 +197,12 @@ function handleLeaveRoom() {
           >
             <Check v-if="copiedType === 'link'" class="w-4 h-4" />
             <Link2 v-else class="w-4 h-4" />
-            <span>{{ copiedType === 'link' ? 'Invite Link Copied!' : 'Copy Invite Link' }}</span>
+            <span>{{ copiedType === 'link' ? DARIJA.multiplayer.copiedInvite : DARIJA.multiplayer.copyInvite }}</span>
           </button>
         </div>
 
         <div class="text-center md:text-right">
-          <span class="font-label text-label-sm text-dark-on-surface-variant block">Invite URL</span>
+          <span class="font-label text-label-sm text-dark-on-surface-variant block">{{ DARIJA.multiplayer.inviteUrlLabel }}</span>
           <span class="font-mono text-mono-md text-cream-white/80 break-all">{{ inviteUrl }}</span>
         </div>
       </section>
@@ -247,8 +249,8 @@ function handleLeaveRoom() {
                       >
                         {{ slot.name }}
                       </h2>
-                      <Crown v-if="slot.isHost" class="w-3.5 h-3.5 text-golden-yellow shrink-0" title="Room Host" />
-                      <Bot v-if="slot.isAI" class="w-3.5 h-3.5 text-dark-tertiary shrink-0" title="AI Player" />
+                      <Crown v-if="slot.isHost" class="w-3.5 h-3.5 text-golden-yellow shrink-0" :title="DARIJA.multiplayer.host" />
+                      <Bot v-if="slot.isAI" class="w-3.5 h-3.5 text-dark-tertiary shrink-0" title="Bot" />
                     </div>
                     <p class="font-label text-[10px] text-dark-on-surface-variant truncate">
                       {{ CHARACTERS[slot.characterId].name }}
@@ -262,7 +264,8 @@ function handleLeaveRoom() {
                 <button
                   v-if="lobbyStore.isHost && !slot.isHost"
                   type="button"
-                  aria-label="Remove player"
+                  :aria-label="slot.isAI ? DARIJA.multiplayer.removeBot : DARIJA.multiplayer.kickPlayer"
+                  :title="slot.isAI ? DARIJA.multiplayer.removeBot : DARIJA.multiplayer.kickPlayer"
                   class="w-6 h-6 rounded-full bg-dark-surface-container flex items-center justify-center text-dark-on-surface-variant hover:text-vibrant-red shrink-0"
                   @click="mpStore.removeFromSeat(slot.seatIndex)"
                 >
@@ -277,7 +280,7 @@ function handleLeaveRoom() {
                     :class="slot.connected ? 'bg-emerald-green' : 'bg-vibrant-red'"
                   />
                   <span class="text-dark-on-surface-variant truncate">
-                    {{ slot.isAI ? 'AI Bot' : slot.connected ? 'Online' : 'Offline' }}
+                    {{ slot.isAI ? 'Bot' : slot.connected ? 'Online' : 'Ma kaynch' }}
                   </span>
                 </span>
 
@@ -291,27 +294,43 @@ function handleLeaveRoom() {
                 >
                   <CheckCircle2 v-if="slot.ready" class="w-3 h-3" />
                   <Clock v-else class="w-3 h-3" />
-                  <span>{{ slot.isHost ? 'HOST' : slot.ready ? 'READY' : 'WAIT' }}</span>
+                  <span>{{ slot.isHost ? DARIJA.multiplayer.host : slot.ready ? DARIJA.nav.ready : DARIJA.multiplayer.waitingHost }}</span>
                 </span>
               </div>
             </template>
 
-            <!-- Empty Slot -->
+            <!-- Empty / Reserved Slot -->
             <template v-else>
               <div class="flex-1 flex flex-col items-center justify-center text-center gap-1.5 py-2">
-                <UserPlus class="w-6 h-6 text-dark-outline" />
-                <span class="font-label text-label-sm text-dark-on-surface-variant">
-                  Seat {{ slot.seatIndex + 1 }} · Open
-                </span>
-                <button
-                  v-if="lobbyStore.isHost"
-                  type="button"
-                  :data-testid="`add-ai-seat-${slot.seatIndex}`"
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-dark-surface-container-high border border-dark-outline-variant hover:border-golden-yellow font-label text-[11px] text-cream-white"
-                  @click="mpStore.addAIToSeat(slot.seatIndex)"
+                <UserPlus class="w-6 h-6" :class="slot.reserved ? 'text-golden-yellow' : 'text-dark-outline'" />
+                <span
+                  class="font-label text-label-sm"
+                  :class="slot.reserved ? 'text-golden-yellow' : 'text-dark-on-surface-variant'"
                 >
-                  <Bot class="w-3 h-3 text-golden-yellow" /> + Add AI
-                </button>
+                  {{ slot.reserved ? DARIJA.multiplayer.reservedSeatLabel(slot.seatIndex + 1) : DARIJA.multiplayer.openSeat(slot.seatIndex + 1) }}
+                </span>
+                <div v-if="lobbyStore.isHost" class="flex items-center gap-1.5 flex-wrap justify-center">
+                  <button
+                    v-if="!slot.reserved"
+                    type="button"
+                    :data-testid="`add-ai-seat-${slot.seatIndex}`"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-dark-surface-container-high border border-dark-outline-variant hover:border-golden-yellow font-label text-[11px] text-cream-white"
+                    @click="mpStore.addAIToSeat(slot.seatIndex)"
+                  >
+                    <Bot class="w-3 h-3 text-golden-yellow" /> + {{ DARIJA.multiplayer.addBot }}
+                  </button>
+                  <button
+                    type="button"
+                    :data-testid="`reserve-seat-${slot.seatIndex}`"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-md border font-label text-[10px] transition-colors"
+                    :class="slot.reserved
+                      ? 'bg-golden-yellow/20 border-golden-yellow text-golden-yellow'
+                      : 'bg-dark-surface-container border-dark-outline-variant text-dark-on-surface-variant hover:text-cream-white'"
+                    @click="mpStore.toggleSeatReserved(slot.seatIndex)"
+                  >
+                    {{ slot.reserved ? DARIJA.multiplayer.releaseSeat : DARIJA.multiplayer.reservedSeat }}
+                  </button>
+                </div>
               </div>
             </template>
           </article>
@@ -322,7 +341,7 @@ function handleLeaveRoom() {
           <!-- Character & 3D Token Preview -->
           <div class="rounded-xl bg-dark-surface-container/95 border border-dark-outline-variant p-4 shadow-xl flex flex-col gap-3">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="font-headline text-headline-md text-cream-white">Character &amp; 3D Piece</h2>
+              <h2 class="font-headline text-headline-md text-cream-white">Chakhsiya &amp; Pion 3D</h2>
               <span
                 v-if="localSlot?.characterId"
                 class="font-label text-label-sm text-golden-yellow"
@@ -333,7 +352,7 @@ function handleLeaveRoom() {
 
             <div class="flex items-center gap-3 p-2.5 rounded-lg bg-dark-surface-container-low border border-dark-outline-variant">
               <TokenPreview3D :token-id="localTokenId" size="sm" show-controls />
-              <div class="grid grid-cols-6 gap-1 flex-1" aria-label="Choose 3D board token">
+              <div class="grid grid-cols-6 gap-1 flex-1" aria-label="Khtar pion 3D">
                 <button
                   v-for="tok in TOKEN_LIST"
                   :key="tok.id"
@@ -377,7 +396,7 @@ function handleLeaveRoom() {
                   class="w-full aspect-square rounded-md object-cover object-top"
                 />
                 <span class="font-label text-[10px] text-cream-white truncate w-full text-center">
-                  {{ char.name.replace('The ', '') }}
+                  {{ char.name }}
                 </span>
               </button>
             </div>
@@ -386,13 +405,13 @@ function handleLeaveRoom() {
           <!-- Match Rules -->
           <div class="rounded-xl bg-dark-surface-container/95 border border-dark-outline-variant p-4 shadow-xl flex flex-col gap-3">
             <header class="flex items-center justify-between border-b border-dark-outline-variant pb-2">
-              <h2 class="font-headline text-headline-md text-golden-yellow">Room Settings</h2>
+              <h2 class="font-headline text-headline-md text-golden-yellow">9awanin dyal room</h2>
               <SlidersHorizontal class="w-4 h-4 text-golden-yellow" />
             </header>
 
             <div class="flex flex-col gap-2 text-body-md">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-dark-on-surface-variant">Starting Cash</span>
+                <span class="text-dark-on-surface-variant">Flouss f l-bda</span>
                 <div v-if="lobbyStore.isHost" class="flex gap-1.5">
                   <button
                     v-for="c in ([1000, 1500, 2000] as const)"
@@ -402,44 +421,44 @@ function handleLeaveRoom() {
                     :class="room.rules.startingCash === c ? 'bg-golden-yellow text-dark-on-secondary' : 'bg-dark-surface-container-high text-cream-white'"
                     @click="mpStore.updateHostLobbySettings({ rules: { startingCash: c } })"
                   >
-                    ${{ c }}
+                    {{ formatDH(c) }}
                   </button>
                 </div>
-                <span v-else class="font-mono text-mono-md text-golden-yellow">${{ room.rules.startingCash }}</span>
+                <span v-else class="font-mono text-mono-md text-golden-yellow">{{ formatDH(room.rules.startingCash) }}</span>
               </div>
 
               <div class="flex items-center justify-between gap-2">
-                <span class="text-dark-on-surface-variant">Game Pace</span>
+                <span class="text-dark-on-surface-variant">Sor3at l3ba</span>
                 <div v-if="lobbyStore.isHost" class="flex gap-1.5">
                   <button
                     v-for="p in (['classic', 'quick'] as const)"
                     :key="p"
                     type="button"
-                    class="px-2.5 py-1 rounded font-label text-label-sm capitalize"
+                    class="px-2.5 py-1 rounded font-label text-label-sm"
                     :class="room.rules.pace === p ? 'bg-light-tertiary text-white' : 'bg-dark-surface-container-high text-cream-white'"
                     @click="mpStore.updateHostLobbySettings({ rules: { pace: p } })"
                   >
-                    {{ p }}
+                    {{ p === 'classic' ? 'Klasik' : 'Khfif' }}
                   </button>
                 </div>
-                <span v-else class="font-label text-label-sm text-cream-white capitalize">{{ room.rules.pace }}</span>
+                <span v-else class="font-label text-label-sm text-cream-white">{{ room.rules.pace === 'classic' ? 'Klasik' : 'Khfif' }}</span>
               </div>
 
               <div class="flex items-center justify-between gap-2">
-                <span class="text-dark-on-surface-variant">AI Bot Difficulty</span>
+                <span class="text-dark-on-surface-variant">Mostawa dyal botat</span>
                 <div v-if="lobbyStore.isHost" class="flex gap-1.5">
                   <button
                     v-for="d in (['easy', 'normal', 'hard'] as const)"
                     :key="d"
                     type="button"
-                    class="px-2.5 py-1 rounded font-label text-label-sm capitalize"
+                    class="px-2.5 py-1 rounded font-label text-label-sm"
                     :class="room.aiDifficulty === d ? 'bg-light-primary text-white' : 'bg-dark-surface-container-high text-cream-white'"
                     @click="mpStore.updateHostLobbySettings({ aiDifficulty: d })"
                   >
-                    {{ d }}
+                    {{ d === 'easy' ? 'Sahel' : d === 'normal' ? 'Mtewset' : 'S3ib' }}
                   </button>
                 </div>
-                <span v-else class="font-label text-label-sm text-cream-white capitalize">{{ room.aiDifficulty }}</span>
+                <span v-else class="font-label text-label-sm text-cream-white">{{ room.aiDifficulty === 'easy' ? 'Sahel' : room.aiDifficulty === 'normal' ? 'Mtewset' : 'S3ib' }}</span>
               </div>
             </div>
           </div>
@@ -451,7 +470,7 @@ function handleLeaveRoom() {
         <div class="text-body-md text-dark-on-surface-variant">
           <span v-if="startError" class="text-vibrant-red">{{ startError }}</span>
           <span v-else-if="lobbyStore.isHost && !startEligibility.allowed">{{ startEligibility.reason }}</span>
-          <span v-else>All systems synced. Ready to launch Empire City!</span>
+          <span v-else>{{ DARIJA.multiplayer.allReadyHint }}</span>
         </div>
 
         <div class="flex items-center gap-3 ml-auto">
@@ -467,7 +486,7 @@ function handleLeaveRoom() {
             @click="toggleGuestReady"
           >
             <CheckCircle2 class="w-5 h-5" />
-            <span>{{ localSlot?.ready ? 'Ready! (Click to Cancel)' : 'Mark Ready' }}</span>
+            <span>{{ localSlot?.ready ? DARIJA.multiplayer.readyConfirmed : DARIJA.multiplayer.markReady }}</span>
           </button>
 
           <button
@@ -478,7 +497,7 @@ function handleLeaveRoom() {
             @click="handleStartGame"
           >
             <Play class="w-5 h-5 fill-current" />
-            <span>Start Game</span>
+            <span>{{ DARIJA.nav.startGame }}</span>
           </button>
         </div>
       </footer>

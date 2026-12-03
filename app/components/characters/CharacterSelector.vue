@@ -109,7 +109,7 @@ function selectToken(id: TokenId) {
 
       <!-- Reactions -->
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="font-label text-label-sm text-dark-on-surface-variant">Reactions:</span>
+        <span class="font-label text-label-sm text-dark-on-surface-variant">7ala:</span>
         <div class="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
@@ -117,7 +117,7 @@ function selectToken(id: TokenId) {
             :class="reaction === 'happy' ? 'bg-emerald-green text-white border-emerald-green' : 'bg-dark-surface-container-high text-dark-primary border-dark-primary/40'"
             @click="reaction = 'happy'"
           >
-            <Smile class="w-3.5 h-3.5" /> Happy
+            <Smile class="w-3.5 h-3.5" /> Far7an
           </button>
           <button
             type="button"
@@ -125,7 +125,7 @@ function selectToken(id: TokenId) {
             :class="reaction === 'surprised' ? 'bg-royal-blue text-white border-royal-blue' : 'bg-dark-surface-container-high text-royal-blue border-royal-blue/40'"
             @click="reaction = 'surprised'"
           >
-            <Zap class="w-3.5 h-3.5" /> Surprised
+            <Zap class="w-3.5 h-3.5" /> Msdoum
           </button>
           <button
             type="button"
@@ -133,7 +133,7 @@ function selectToken(id: TokenId) {
             :class="reaction === 'sad' ? 'bg-vibrant-red text-white border-vibrant-red' : 'bg-dark-surface-container-high text-dark-error border-dark-error/40'"
             @click="reaction = 'sad'"
           >
-            <Frown class="w-3.5 h-3.5" /> Sad
+            <Frown class="w-3.5 h-3.5" /> 7azin
           </button>
           <button
             type="button"
@@ -141,7 +141,7 @@ function selectToken(id: TokenId) {
             :class="reaction === 'victory' ? 'bg-golden-yellow text-dark-on-secondary border-golden-yellow' : 'bg-dark-surface-container-high text-golden-yellow border-golden-yellow/40'"
             @click="reaction = 'victory'"
           >
-            <Sparkles class="w-3.5 h-3.5" /> Victory
+            <Sparkles class="w-3.5 h-3.5" /> Rabe7
           </button>
         </div>
       </div>
@@ -153,10 +153,10 @@ function selectToken(id: TokenId) {
       <!-- Optional Independent 3D Token Picker -->
       <div v-if="allowIndependentToken" class="pt-2 border-t border-dark-outline-variant/70 flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <span class="font-label text-label-sm text-cream-white">Choose 3D Game Piece</span>
-          <span class="font-label text-[10px] text-dark-on-surface-variant">12 Exclusive Tokens</span>
+          <span class="font-label text-label-sm text-cream-white">Khtar l-pion 3D dyalek</span>
+          <span class="font-label text-[10px] text-dark-on-surface-variant">12 Pions 3D</span>
         </div>
-        <div class="grid grid-cols-6 gap-1.5" aria-label="3D Game Pieces">
+        <div class="grid grid-cols-6 gap-1.5" aria-label="Pions 3D">
           <button
             v-for="tok in TOKEN_LIST"
             :key="tok.id"
@@ -180,10 +180,10 @@ function selectToken(id: TokenId) {
     </section>
 
     <!-- 12 Character Roster Grid in 2 Groups -->
-    <section class="lg:col-span-7 flex flex-col gap-4" aria-label="Playable characters">
+    <section class="lg:col-span-7 flex flex-col gap-4" aria-label="Chakhsiyat">
       <div>
         <h3 class="font-label text-label-sm text-golden-yellow uppercase tracking-wider mb-2">
-          Empire Legends (Original 6)
+          Noumba Lawla (6 L-asasiyin)
         </h3>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <button
@@ -207,13 +207,13 @@ function selectToken(id: TokenId) {
                 v-if="char.id === modelValue"
                 class="absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-golden-yellow text-dark-on-secondary font-label text-[10px]"
               >
-                <CheckCircle2 class="w-3 h-3" /> YOU
+                <CheckCircle2 class="w-3 h-3" /> NTA
               </span>
               <span
                 v-else-if="takenCharacters.includes(char.id)"
                 class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-deep-navy/90 text-dark-on-surface-variant font-label text-[10px]"
               >
-                TAKEN
+                M3KHOUD
               </span>
             </div>
             <div class="flex items-center justify-between gap-1">
@@ -231,7 +231,7 @@ function selectToken(id: TokenId) {
 
       <div>
         <h3 class="font-label text-label-sm text-dark-primary uppercase tracking-wider mb-2">
-          Stage Wildcards (New 6 Challengers)
+          Noumba Tanya (6 Jdad)
         </h3>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <button
@@ -255,13 +255,13 @@ function selectToken(id: TokenId) {
                 v-if="char.id === modelValue"
                 class="absolute top-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-golden-yellow text-dark-on-secondary font-label text-[10px]"
               >
-                <CheckCircle2 class="w-3 h-3" /> YOU
+                <CheckCircle2 class="w-3 h-3" /> NTA
               </span>
               <span
                 v-else-if="takenCharacters.includes(char.id)"
                 class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-deep-navy/90 text-dark-on-surface-variant font-label text-[10px]"
               >
-                TAKEN
+                M3KHOUD
               </span>
             </div>
             <div class="flex items-center justify-between gap-1">

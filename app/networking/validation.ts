@@ -1,3 +1,4 @@
+import { DARIJA } from '~/data/i18n'
 import { NetworkMessageSchema, type NetworkMessage } from '~/networking/protocol'
 
 export const MAX_MESSAGE_BYTES = 65536
@@ -14,7 +15,7 @@ export function validatePlayerName(raw: string): {
     return {
       valid: false,
       sanitized: '',
-      reason: 'Player name cannot contain control characters.',
+      reason: DARIJA.validation.invalidChars,
     }
   }
   const collapsed = raw.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim()
@@ -22,21 +23,21 @@ export function validatePlayerName(raw: string): {
     return {
       valid: false,
       sanitized: '',
-      reason: 'Please enter a player name.',
+      reason: DARIJA.validation.emptyName,
     }
   }
   if (collapsed.length < MIN_USERNAME_LENGTH) {
     return {
       valid: false,
       sanitized: collapsed,
-      reason: `Name must be at least ${MIN_USERNAME_LENGTH} characters.`,
+      reason: DARIJA.validation.tooShort,
     }
   }
   if (collapsed.length > MAX_USERNAME_LENGTH) {
     return {
       valid: false,
       sanitized: collapsed.slice(0, MAX_USERNAME_LENGTH),
-      reason: `Name must be ${MAX_USERNAME_LENGTH} characters or fewer.`,
+      reason: DARIJA.validation.tooLong,
     }
   }
   return { valid: true, sanitized: collapsed }

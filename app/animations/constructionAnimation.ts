@@ -31,7 +31,7 @@ export async function runConstructionAnimation(
 
   animationPresentation.bannerToast = {
     id: event.eventId,
-    text: `${isHotel ? 'Grand Hotel' : 'House'} constructed on ${spaceName}!`,
+    text: `${isHotel ? 'Mabrouk 3lik lhotel' : 'Chriti dar jdida'} f ${spaceName}!`,
     tone: 'emerald',
   }
 }

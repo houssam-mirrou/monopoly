@@ -161,3 +161,18 @@ Additional bespoke inline/SVG assets in `app/components/` and `public/tokens/` (
   - **2 Police & Jail Cinematic Models** (`public/models/npcs/`): `police_officer.glb`, `police_cruiser.glb` (with flashing `light_red` / `light_blue` beacons).
   - **2 Property Building Models** (`public/models/buildings/`): `house.glb`, `hotel.glb`.
 - **Expanded Audio Suite** (`public/sounds/`): Multi-context BGM (`bgm_menu.wav`, `bgm_lobby.wav`, `bgm_game.wav`, `bgm_victory.wav`), gameplay SFX (`dice_bounce.wav`, `car.wav`, `rent.wav`, `auction.wav`, `siren.wav`, `jail_door.wav`, `build.wav`, `hotel.wav`, `bankrupt.wav`), and UI SFX (`ui_hover.wav`, `ui_click.wav`, `ui_select.wav`, `ui_notify.wav`).
+
+---
+
+## 8. Moroccan Darija (Arabizi LTR) Localization & Dirham (`DH`) Update
+
+### 8.1 Stitch Screens Updated for Darija Localization (`projects/1917388785488163731`)
+Generated four localized desktop design references in the active Stitch project reusing the canonical design system tokens (`#101827`, `#FFF7E6`, `#16A34A`, `#F5C451`, `Boogaloo` / `Capriola` / `Sometype Mono`):
+- **Main Menu (Darija)** — `projects/1917388785488163731/screens/adb1047c471b41eeb490530254f7ebdc` (`Mer7ba bik`, `Beddel smiytek`, `L3eb online`, `L3eb m3a s7abek`, `L3eb m3a botat`, `Kemmel l3ba`, `Kifach tl3eb`, `Parametres`, Moroccan deed showcase).
+- **Main Gameplay HUD (Darija)** — `projects/1917388785488163731/screens/325711dcb27849e7a7256a2564cc57eb` (Moroccan city board tiles, `Daba nobtek!`, `Rmi zher`, `Chri l3a9ar`, `Dlala`, `Tbdal`, `L3a9arat dyali`, `Sali nobtek`, `DH` currency).
+- **Two-Sided Collectible Trading Modal (Darija)** — `projects/1917388785488163731/screens/bed835d20d914129b1f069ade34da80f` (`Chno ghadi t3ti` / `Chno ghadi takhod`, grouped Moroccan property cards, `+50 DH`–`+500 DH` chips, and `Hadra binatkom` private conversation panel with quick negotiation pills).
+- **Multiplayer Lobby (Darija)** — `projects/1917388785488163731/screens/854a750d800d4636b06fa51acaeb3f68` (`L3aba`, `Code dyal room`, `Wajed`, `+ Zid bot`, `I3dadat dyal l3ba`, `Bda l3ba`).
+
+### 8.2 Voice, Typography & Currency Rules
+- **Script & Direction**: Natural Moroccan Darija written exclusively in Latin characters + Arabizi numbers (`3` = ع, `7` = ح, `9` = ق, `5/kh` = خ, `2` = ء, `gh` = غ, `ch` = ش). **Strictly Left-to-Right (`dir="ltr"`)** with zero Arabic-script glyphs in built-in copy.
+- **Currency Formatting**: All amounts display in Moroccan Dirhams (`DH`) via `formatDH()` using space grouping: `200 DH`, `1 500 DH`, `12 000 DH`, `+500 DH`, `-150 DH`. Dollar (`$`) and `USD` labels are completely removed.

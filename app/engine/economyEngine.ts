@@ -1,5 +1,6 @@
 import { BOARD_SPACES } from '~/data/board'
 import type { GameState, PlayerState, VisualGameEvent } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import { generateSecureId } from '~/utils/random'
 
 export function emitVisualEvent(
@@ -134,7 +135,7 @@ export function chargePlayerOrCreateDebt(
     actorId: debtorId,
     icon: 'warning',
     tone: 'alert',
-    text: `${debtor.name} owes $${amount} (${reason}) and must raise funds or declare bankruptcy.`,
+    text: `${debtor.name} 3lih din dyal ${formatDH(amount)} (${reason}) — khasso yjm3 flouss wla y3len l-iflss.`,
   })
   return false
 }
@@ -197,7 +198,7 @@ export function executeBankruptcy(state: GameState, debtorId: string): void {
     actorId: debtorId,
     icon: 'gavel',
     tone: 'loss',
-    text: `${debtor.name} declared bankruptcy${creditorId === 'bank' ? ' to the Bank' : ` to ${getPlayer(state, creditorId).name}`}.`,
+    text: `A sat, ${debtor.name} fless!${creditorId === 'bank' ? ' Kolchi rj3 l Banka.' : ` Kolchi dazo l ${getPlayer(state, creditorId).name}.`}`,
   })
 
   emitVisualEvent(state, {
@@ -220,7 +221,7 @@ export function checkForVictory(state: GameState): boolean {
         actorId: activePlayers[0].id,
         icon: 'emoji_events',
         tone: 'gain',
-        text: `${activePlayers[0].name} won Empire City!`,
+        text: `${activePlayers[0].name} rbe7 l3ba! Nta howa mol lmdina!`,
       })
       emitVisualEvent(state, {
         type: 'GAME_WON',
@@ -244,7 +245,7 @@ export function checkForVictory(state: GameState): boolean {
         actorId: winner.id,
         icon: 'emoji_events',
         tone: 'gain',
-        text: `Quick Match complete! ${winner.name} wins with $${calculatePlayerNetWorth(state, winner.id).toLocaleString()} net worth!`,
+        text: `Salat l3ba sri3a! ${winner.name} rbe7 b ${formatDH(calculatePlayerNetWorth(state, winner.id))}!`,
       })
       emitVisualEvent(state, {
         type: 'GAME_WON',

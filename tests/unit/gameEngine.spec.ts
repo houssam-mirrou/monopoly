@@ -93,6 +93,7 @@ describe('Core Monopoly Game Engine', () => {
       state = applyAction(state, makeAction(state, 'p1', { type: 'ACKNOWLEDGE_CARD' })).state
     }
     state.players[0]!.inJail = false
+    state.players[0]!.consecutiveDoubles = 1
     state.players[0]!.position = 2
     state.phase = 'AWAITING_ROLL'
     state.canRollAgain = true

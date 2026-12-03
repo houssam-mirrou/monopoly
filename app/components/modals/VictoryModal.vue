@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import gsap from 'gsap'
 import { CHARACTERS } from '~/data/characters'
+import { DARIJA } from '~/data/i18n'
 import { TOKENS } from '~/data/tokens'
 import { calculatePlayerNetWorth, getPlayerProperties } from '~/engine/economyEngine'
 import { useSettingsStore } from '~/stores/settings.store'
 import type { GameState } from '~/types/game'
+import { formatDH } from '~/utils/currency'
 import TokenPreview3D from '~/components/characters/TokenPreview3D.vue'
 import CharacterTokenSvg from '~/components/characters/CharacterTokenSvg.vue'
 import { Trophy, Home, RotateCcw } from 'lucide-vue-next'
@@ -94,13 +96,13 @@ onUnmounted(() => {
       <header class="text-center flex flex-col items-center gap-2">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-golden-yellow text-dark-on-secondary shadow-lg">
           <Trophy class="w-4 h-4" />
-          <span class="font-label text-label-sm uppercase">Empire City Champion</span>
+          <span class="font-label text-label-sm uppercase">{{ DARIJA.gameplay.gameOver }} · {{ DARIJA.gameplay.youWon }}</span>
         </div>
         <h1 class="font-headline text-display-xl-mobile sm:text-display-xl text-golden-yellow leading-none">
-          <span :style="{ color: winnerEntry.player.color }">{{ winnerEntry.player.name }}</span> Wins the Skyline!
+          <span :style="{ color: winnerEntry.player.color }">{{ winnerEntry.player.name }}</span> howa mol lmdina!
         </h1>
         <p class="font-body text-body-md text-dark-on-surface-variant">
-          Match Duration: {{ durationText }} · {{ gameState.round }} Rounds Completed
+          Lwa9t: {{ durationText }} · {{ gameState.round }} dawrat
         </p>
       </header>
 
@@ -127,32 +129,32 @@ onUnmounted(() => {
               <span :style="{ color: winnerEntry.player.color }">{{ winnerEntry.player.name }}</span> ({{ CHARACTERS[winnerEntry.player.characterId].name }})
             </h2>
             <p class="font-label text-label-sm text-dark-primary mb-1">
-              {{ TOKENS[winnerEntry.player.tokenId]?.name }} Piece
+              {{ TOKENS[winnerEntry.player.tokenId]?.name }}
             </p>
             <span class="font-mono text-display-lg-mobile sm:text-display-lg text-golden-yellow tabular-nums">
-              ${{ winnerEntry.netWorth.toLocaleString() }} Net Worth
+              {{ formatDH(winnerEntry.netWorth) }}
             </span>
           </div>
 
           <div class="w-full grid grid-cols-3 gap-2 pt-2 border-t border-dark-outline-variant">
             <div class="rounded-lg bg-dark-surface-container-low p-2.5">
-              <span class="font-label text-label-sm text-dark-on-surface-variant block">Cash</span>
-              <span class="font-mono text-mono-md text-dark-primary tabular-nums">${{ winnerEntry.player.cash.toLocaleString() }}</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant block">Flouss</span>
+              <span class="font-mono text-mono-md text-dark-primary tabular-nums">{{ formatDH(winnerEntry.player.cash) }}</span>
             </div>
             <div class="rounded-lg bg-dark-surface-container-low p-2.5">
-              <span class="font-label text-label-sm text-dark-on-surface-variant block">Properties</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant block">{{ DARIJA.gameplay.properties }}</span>
               <span class="font-mono text-mono-md text-cream-white tabular-nums">{{ winnerEntry.propCount }}</span>
             </div>
             <div class="rounded-lg bg-dark-surface-container-low p-2.5">
-              <span class="font-label text-label-sm text-dark-on-surface-variant block">Buildings</span>
-              <span class="font-mono text-mono-md text-golden-yellow tabular-nums">{{ winnerEntry.houses }}H / {{ winnerEntry.hotels }}HT</span>
+              <span class="font-label text-label-sm text-dark-on-surface-variant block">Dyor / Hotels</span>
+              <span class="font-mono text-mono-md text-golden-yellow tabular-nums">{{ winnerEntry.houses }}D / {{ winnerEntry.hotels }}H</span>
             </div>
           </div>
         </section>
 
         <!-- Standings -->
         <section class="lg:col-span-7 flex flex-col gap-3">
-          <h2 class="font-headline text-headline-md text-cream-white">Final Player Rankings</h2>
+          <h2 class="font-headline text-headline-md text-cream-white">Tartib niha2i dyal L3aba</h2>
           <div class="flex flex-col gap-2.5">
             <article
               v-for="(entry, idx) in rankings.slice(1)"
@@ -183,10 +185,10 @@ onUnmounted(() => {
                   </h3>
                   <span class="font-label text-label-sm text-dark-on-surface-variant block">
                     <template v-if="entry.player.bankrupt">
-                      Bankrupt on Round {{ entry.player.bankruptRound ?? '?' }}
+                      Fless f dawra {{ entry.player.bankruptRound ?? '?' }}
                     </template>
                     <template v-else>
-                      {{ entry.propCount }} Properties · {{ entry.houses }} Houses
+                      {{ entry.propCount }} {{ DARIJA.gameplay.properties }} · {{ entry.houses }} dyor
                     </template>
                   </span>
                 </div>
@@ -195,7 +197,7 @@ onUnmounted(() => {
                 class="font-mono text-mono-lg tabular-nums shrink-0"
                 :class="entry.player.bankrupt ? 'text-dark-error' : 'text-cream-white'"
               >
-                ${{ entry.netWorth.toLocaleString() }}
+                {{ formatDH(entry.netWorth) }}
               </span>
             </article>
           </div>
@@ -208,7 +210,7 @@ onUnmounted(() => {
           class="inline-flex items-center gap-2 h-11 px-6 rounded-md bg-dark-surface-container-high text-cream-white border border-dark-outline-variant shadow-md hover:bg-dark-surface-bright font-label text-label-lg"
           @click="emit('mainMenu')"
         >
-          <Home class="w-4 h-4" /> Return to Main Menu
+          <Home class="w-4 h-4" /> {{ DARIJA.nav.returnToMenu }}
         </button>
 
         <button
@@ -216,7 +218,7 @@ onUnmounted(() => {
           class="inline-flex items-center gap-2 h-11 px-8 rounded-md bg-light-primary text-light-on-primary border-b-4 border-dark-on-primary shadow-xl hover:brightness-110 font-label text-label-lg"
           @click="emit('playAgain')"
         >
-          <RotateCcw class="w-4 h-4" /> Play Again
+          <RotateCcw class="w-4 h-4" /> {{ DARIJA.gameplay.playAgain }}
         </button>
       </footer>
     </div>
