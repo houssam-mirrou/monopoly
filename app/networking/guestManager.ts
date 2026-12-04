@@ -101,17 +101,39 @@ export class GuestManager {
         return
       }
 
-      const conn = this.peer.connect(hostPeerId, { reliable: true })
+      const peer = this.peer
+      const conn = peer.connect(hostPeerId, { reliable: true })
       this.hostConn = conn
       attachMessageListener(conn, (msg) => this.handleHostMessage(msg, hostPeerId))
 
-      const timeout = setTimeout(() => {
-        this.callbacks.onStatusChanged('error', 'Ma jawbch Mol room f lwe9t.')
-        reject(new Error('T3ettel l-itissal m3a Mol room. T2ekked mn code wla connexion.'))
-      }, 15000)
+      const connectionFailure =
+        'Ma t7ellch l-itissal WebRTC m3a Mol room. Khalliw tab dyal Mol room m7loula. Jerrbo réseau akhor wla TURN f Parametres.'
+      let pending = true
+      const clearPending = () => {
+        pending = false
+        clearTimeout(timeout)
+        peer.off('error', onPeerError)
+      }
+      const fail = (message: string) => {
+        if (!pending) return
+        clearPending()
+        if (!this.destroyed) {
+          this.destroy()
+          this.callbacks.onStatusChanged('error', message)
+        }
+        reject(new Error(message))
+      }
+      const onPeerError = (error: Error & { type?: string }) => {
+        fail(error.type === 'peer-unavailable'
+          ? 'Room ma kaynach wla Mol room khrej. T2ekked mn code o khalli Mol room y7ellha.'
+          : error.message)
+      }
+      const timeout = setTimeout(() => fail(connectionFailure), 15000)
+      peer.on('error', onPeerError)
 
       conn.once('open', () => {
-        clearTimeout(timeout)
+        if (!pending || this.destroyed) return
+        clearPending()
         this.lastHostMessageAt = Date.now()
         this.startHeartbeat()
         onOpenSend()
@@ -119,6 +141,10 @@ export class GuestManager {
       })
 
       conn.on('close', () => {
+        if (pending) {
+          fail(connectionFailure)
+          return
+        }
         if (this.destroyed) return
         this.callbacks.onStatusChanged('disconnected', 'T9te3 l-itissal m3a Mol room.')
         this.callbacks.onHostUnavailable('T9te3 l-itissal m3a Mol room.')
@@ -126,6 +152,10 @@ export class GuestManager {
 
       conn.on('iceStateChanged', (iceState) => {
         if (this.destroyed) return
+        if (pending) {
+          if (iceState === 'failed' || iceState === 'closed') fail(connectionFailure)
+          return
+        }
         if (iceState === 'disconnected' || iceState === 'failed' || iceState === 'closed') {
           this.callbacks.onStatusChanged('disconnected', 'Connexion WebRTC t9et3at.')
           this.callbacks.onHostUnavailable('T9te3 l-itissal m3a Mol room.')
@@ -133,10 +163,9 @@ export class GuestManager {
       })
 
       conn.on('error', (err) => {
-        clearTimeout(timeout)
         if (this.destroyed) return
-        this.callbacks.onStatusChanged('error', err.message)
-        reject(err)
+        if (pending) fail(connectionFailure)
+        else this.callbacks.onStatusChanged('error', err.message)
       })
     })
   }
