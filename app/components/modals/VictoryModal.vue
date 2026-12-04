@@ -81,7 +81,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-deep-navy/95 backdrop-blur-md overflow-y-auto">
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 moroccan-stage overflow-y-auto">
     <!-- Lightweight GSAP Confetti Layer -->
     <div ref="confettiRef" class="pointer-events-none fixed inset-0 overflow-hidden flex justify-center">
       <span

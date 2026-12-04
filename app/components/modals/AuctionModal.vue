@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { BOARD_SPACES, COLOR_GROUP_META } from '~/data/board'
+import { BOARD_SPACES } from '~/data/board'
+import PropertyDeed from '~/components/properties/PropertyDeed.vue'
 import { CHARACTERS } from '~/data/characters'
 import { DARIJA } from '~/data/i18n'
 import type { AuctionState, GameState } from '~/types/game'
@@ -44,9 +45,6 @@ const secondsLeft = computed(() =>
 )
 
 const space = computed(() => BOARD_SPACES[props.auction.spaceId]!)
-const groupMeta = computed(() =>
-  space.value.colorGroup ? COLOR_GROUP_META[space.value.colorGroup] : null,
-)
 const leader = computed(() =>
   props.auction.highestBidderId
     ? props.gameState.players.find((p) => p.id === props.auction.highestBidderId) ?? null
@@ -114,26 +112,7 @@ const minNextBid = computed(() =>
       </header>
 
       <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        <!-- Property Card -->
-        <article class="md:col-span-5 rounded-xl bg-cream-white text-light-on-surface border-2 border-golden-yellow p-4 shadow-2xl flex flex-col gap-3">
-          <div
-            class="rounded-md p-3 text-center"
-            :class="groupMeta ? `${groupMeta.bgClass} ${groupMeta.textClass}` : 'bg-deep-navy text-cream-white'"
-          >
-            <h3 class="font-headline text-headline-md">{{ space.name }}</h3>
-            <span class="font-label text-label-sm uppercase">{{ DARIJA.deed.propertyPrice }}: {{ formatDH(space.price ?? 0) }}</span>
-          </div>
-          <img
-            :src="space.image || '/images/city_isometric_center.jpg'"
-            :alt="space.name"
-            class="w-full h-32 object-cover rounded-md border border-light-outline-variant"
-          />
-          <div class="flex items-center justify-between text-light-on-surface-variant px-1 text-body-md">
-            <span v-if="space.rents">{{ DARIJA.deed.rentBase }}: <strong class="font-mono text-light-on-surface">{{ formatDH(space.rents[0]) }}</strong></span>
-            <span v-if="space.rents">Hotel: <strong class="font-mono text-light-on-surface">{{ formatDH(space.rents[5]) }}</strong></span>
-            <span v-else>{{ space.description }}</span>
-          </div>
-        </article>
+        <PropertyDeed :space="space" :game-state="gameState" class="md:col-span-5 overflow-hidden rounded-xl border-2 border-golden-yellow shadow-2xl" />
 
         <!-- Bid Console -->
         <section class="md:col-span-7 flex flex-col gap-4">

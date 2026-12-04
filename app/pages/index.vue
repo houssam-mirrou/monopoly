@@ -92,8 +92,8 @@ function goSetup(mode: 'solo' | 'local') {
     <!-- Ambient Background City -->
     <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-30">
       <img
-        src="/images/city_isometric_center.jpg"
-        alt="Empire City Skyline"
+        src="/images/medina/medina.webp"
+        alt="Medina dyal l3ba"
         class="w-full max-w-4xl aspect-square object-cover rounded-full blur-[1px] scale-110"
       />
       <div class="absolute inset-0 bg-gradient-to-t from-deep-navy via-deep-navy/60 to-deep-navy/85" />
@@ -179,7 +179,7 @@ function goSetup(mode: 'solo' | 'local') {
 
           <h1 class="font-headline text-display-xl-mobile sm:text-display-xl text-golden-yellow drop-shadow-lg tracking-wide leading-none">
             MONOPOLY:<br />
-            <span class="text-cream-white">EMPIRE CITY</span>
+            <span class="text-cream-white">MAGHRIB</span>
           </h1>
 
           <p class="font-body text-body-lg text-dark-on-surface-variant max-w-prose">
@@ -216,7 +216,7 @@ function goSetup(mode: 'solo' | 'local') {
 
             <button
               type="button"
-              class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-empire-purple text-white border-b-4 border-[#5B21B6] shadow-lg transition-transform duration-state-change hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-0 font-label text-label-lg"
+              class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-md bg-empire-purple text-white border-b-4 border-[#683122] shadow-lg transition-transform duration-state-change hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-0 font-label text-label-lg"
               @click="goSetup('local')"
             >
               <Users class="w-4 h-4 shrink-0" />
@@ -296,8 +296,8 @@ function goSetup(mode: 'solo' | 'local') {
 
         <div class="animate-float-slow relative w-full max-w-xl aspect-square rounded-xl overflow-hidden border-2 border-golden-yellow/60 shadow-2xl bg-dark-surface-container-low">
           <img
-            src="/images/city_isometric_center.jpg"
-            alt="Empire City Maghrib"
+            src="/images/medina/medina.webp"
+            alt="Medina dyal l3ba"
             class="w-full h-full object-cover"
           />
           <div class="absolute inset-0 bg-gradient-to-t from-deep-navy/90 via-transparent to-transparent" />

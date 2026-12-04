@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { GameState } from '~/types/game'
-import { supportsWebGL } from '~/rendering/boardCoordinates'
+import { BOARD_LAYER_Y, supportsWebGL } from '~/rendering/boardCoordinates'
 import { CameraController } from '~/rendering/cameraController'
 import { DiceRenderer } from '~/rendering/diceRenderer'
 import { EffectsManager } from '~/rendering/effectsManager'
@@ -66,14 +66,18 @@ export class BoardScene {
       new THREE.ShadowMaterial({ opacity: 0.28 }),
     )
     shadowFloor.rotation.x = -Math.PI / 2
-    shadowFloor.position.y = 0.002
+    shadowFloor.position.y = BOARD_LAYER_Y.SHADOW_FLOOR
     shadowFloor.receiveShadow = true
+    shadowFloor.renderOrder = 0
     shadowFloor.name = 'ShadowFloor'
     this.scene.add(shadowFloor)
 
     this.diceRenderer = new DiceRenderer(this.scene)
     this.tokenRenderer = new TokenRenderer(this.scene)
     this.effectsManager = new EffectsManager(this.scene)
+    this.effectsManager.group.renderOrder = 1
+    this.tokenRenderer.group.renderOrder = 3
+    this.diceRenderer.group.renderOrder = 4
 
     this.updateSize()
     if (typeof ResizeObserver !== 'undefined') {
@@ -101,13 +105,13 @@ export class BoardScene {
     )
     this.cameraController.setMode(opts.cameraMode)
     this.tokenRenderer.group.visible = opts.tokens3DEnabled
-    this.diceRenderer.group.visible = opts.board3DEnabled && this.diceRenderer.group.visible
+    this.diceRenderer.setRenderEnabled(opts.board3DEnabled)
     this.effectsManager.group.visible = opts.board3DEnabled
   }
 
   public syncState(state: GameState): void {
     this.tokenRenderer.syncFromState(state, true)
-    this.effectsManager.syncBuildingsFromState(state)
+    this.effectsManager.syncBuildingsFromState(state, false)
     if (state.lastDice && state.hasRolledThisTurn) {
       // Only show settled dice if dice aren't actively spinning
       // (diceRenderer.triggerRoll manages active spin)

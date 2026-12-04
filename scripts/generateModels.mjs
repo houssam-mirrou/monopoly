@@ -1,4 +1,4 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -369,58 +369,319 @@ const npcBuilders = {
 
   police_cruiser: () => {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.96), mat(0x0f172a, 0.5, 0.3));
-    body.position.y = 0.16;
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.18, 0.44), mat(0xffffff, 0.2, 0.35));
-    door.position.y = 0.16;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.46), mat(0x38bdf8, 0.6, 0.15));
-    cabin.position.set(0, 0.34, -0.02);
-    const lightRed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.12), mat(0xef4444, 0.2, 0.2, 0xef4444, 1.8));
-    lightRed.name = 'light_red';
-    lightRed.position.set(-0.09, 0.46, 0);
-    const lightBlue = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.12), mat(0x3b82f6, 0.2, 0.2, 0x3b82f6, 1.8));
-    lightBlue.name = 'light_blue';
-    lightBlue.position.set(0.09, 0.46, 0);
-    g.add(body, door, cabin, lightRed, lightBlue);
+    const enamel = mat(0xf5f3e9, 0.18, 0.29);
+    const blue = mat(0x174386, 0.24, 0.28, 0x174386, 0.12);
+    const glass = mat(0x294557, 0.22, 0.23);
+    const rubber = mat(0x19202a, 0.05, 0.8);
+    const red = mat(0xbc2535);
+    const green = mat(0x206949);
+
+    const box = (size, position, material, name = '') => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.name = name;
+      mesh.position.set(...position);
+      g.add(mesh);
+    };
+    // Nose faces +Z. The bed's center is at Z -0.36 and its floor is Y 0.26.
+    box([0.73, 0.13, 1.32], [0, 0.195, 0], blue);
+    box([0.66, 0.15, 0.29], [0, 0.32, 0.50], enamel);
+    box([0.67, 0.23, 0.36], [0, 0.435, 0.15], glass);
+    box([0.70, 0.055, 0.39], [0, 0.566, 0.15], enamel);
+    box([0.74, 0.07, 0.05], [0, 0.22, 0.668], blue);
+    box([0.68, 0.12, 0.04], [0, 0.325, -0.65], enamel);
+    for (const side of [-1, 1]) {
+      box([0.055, 0.13, 0.64], [side * 0.35, 0.325, -0.34], enamel);
+      box([0.018, 0.036, 0.97], [side * 0.38, 0.30, -0.12], red);
+      box([0.02, 0.042, 0.16], [side * 0.382, 0.30, 0.24], green);
+      box([0.14, 0.07, 0.03], [side * 0.22, 0.34, 0.653], enamel);
+      box([0.13, 0.06, 0.03], [side * 0.23, 0.32, -0.674], red);
+      for (const z of [-0.44, 0.44]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 16), rubber);
+        wheel.position.set(side * 0.365, 0.15, z);
+        wheel.rotation.z = Math.PI / 2;
+        g.add(wheel);
+      }
+    }
+    box([0.15, 0.065, 0.11], [-0.095, 0.625, 0.17],
+      mat(0xff414e, 0.15, 0.25, 0xff414e, 1.35), 'light_red');
+    box([0.15, 0.065, 0.11], [0.095, 0.625, 0.17],
+      mat(0x458eff, 0.15, 0.25, 0x458eff, 1.35), 'light_blue');
     return g;
   },
 };
 
+function createGableRoof(width, height, depth, material) {
+  const halfW = width / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-halfW, 0);
+  shape.lineTo(0, height);
+  shape.lineTo(halfW, 0);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.015,
+    bevelSize: 0.015,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -depth / 2);
+  return new THREE.Mesh(geo, material);
+}
+
 const buildingBuilders = {
+  // Classic Monopoly Green House with sculpted overhanging gable roof, cream plinth & warm-lit Moroccan windows
   house: () => {
     const g = new THREE.Group();
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.28, 0.4), mat(0x16a34a, 0.25, 0.45));
-    wall.position.y = 0.14;
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.24, 4), mat(0x15803d, 0.3, 0.4));
-    roof.rotation.y = Math.PI / 4;
-    roof.position.y = 0.4;
-    g.add(wall, roof);
+    const greenWall = mat(0x26b16a, 0.04, 0.34, 0x159854, 0.14);
+    const roofGreen = mat(0x159854, 0.04, 0.30, 0x137946, 0.12);
+    const cream = mat(0x9fd487, 0.03, 0.4);
+    const cedar = mat(0x5c2d0c, 0.05, 0.55);
+    const warmWin = mat(0xfef08a, 0.05, 0.2, 0xfbbf24, 0.72);
+    const gold = mat(0xfbbf24, 0.22, 0.26, 0xf59e0b, 0.26);
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.075, 0.52), cream);
+    plinth.position.y = 0.0375;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 0.40), greenWall);
+    body.position.y = 0.20;
+    const roof = createGableRoof(0.58, 0.22, 0.48, roofGreen);
+    roof.position.y = 0.335;
+    const ridgeCap = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.51), cream);
+    ridgeCap.position.y = 0.552;
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.12, 0.075), cream);
+    chimney.position.set(0.14, 0.50, -0.09);
+    const chimneyTop = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.025, 0.095), gold);
+    chimneyTop.position.set(0.14, 0.565, -0.09);
+
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.18, 0.025), cream);
+    doorFrame.position.set(0, 0.15, 0.202);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.15, 0.03), cedar);
+    door.position.set(0, 0.135, 0.208);
+
+    for (const wx of [-0.145, 0.145]) {
+      const winF = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.095, 0.025), warmWin);
+      winF.position.set(wx, 0.215, 0.203);
+      const winB = winF.clone();
+      winB.position.z = -0.203;
+      g.add(winF, winB);
+    }
+    for (const sx of [-0.243, 0.243]) {
+      const winS = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.09, 0.14), warmWin);
+      winS.position.set(sx, 0.21, 0);
+      g.add(winS);
+    }
+    g.add(plinth, body, roof, ridgeCap, chimney, chimneyTop, doorFrame, door);
     return g;
   },
+  // Medina Green House (gable qarmoud ridge + horseshoe arch doorway + terrace lantern)
+  house_medina: () => {
+    const g = new THREE.Group();
+    const greenWall = mat(0x22c55e, 0.04, 0.34, 0x16a34a, 0.14);
+    const roofGreen = mat(0x16a34a, 0.04, 0.30, 0x15803d, 0.12);
+    const cream = mat(0xfff7e6, 0.03, 0.40, 0xfef3c7, 0.08);
+    const cedar = mat(0x5c2d0c, 0.05, 0.55);
+    const warmWin = mat(0xfef08a, 0.05, 0.2, 0xfbbf24, 0.72);
+    const gold = mat(0xfbbf24, 0.22, 0.26, 0xf59e0b, 0.26);
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.075, 0.52), cream);
+    plinth.position.y = 0.0375;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.29, 0.40), greenWall);
+    body.position.y = 0.205;
+    const roof = createGableRoof(0.58, 0.22, 0.48, roofGreen);
+    roof.position.y = 0.345;
+    const ridgeCap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.035, 0.51), gold);
+    ridgeCap.position.y = 0.57;
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), gold);
+    finial.position.set(0, 0.61, 0.18);
+
+    const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 14), cream);
+    arch.rotation.x = Math.PI / 2;
+    arch.position.set(0, 0.19, 0.202);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.155, 0.035), cedar);
+    door.position.set(0, 0.135, 0.206);
+
+    for (const wx of [-0.145, 0.145]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.095, 0.025), warmWin);
+      win.position.set(wx, 0.22, 0.203);
+      const winB = win.clone();
+      winB.position.z = -0.203;
+      g.add(win, winB);
+    }
+    g.add(plinth, body, roof, ridgeCap, finial, arch, door);
+    return g;
+  },
+  // Riad Green House (stepped cornice + hipped qarmoud gable roof + glowing windows)
+  house_riad: () => {
+    const g = new THREE.Group();
+    const greenWall = mat(0x22c55e, 0.04, 0.34, 0x16a34a, 0.14);
+    const roofGreen = mat(0x16a34a, 0.04, 0.30, 0x15803d, 0.12);
+    const cream = mat(0xfff7e6, 0.03, 0.40, 0xfef3c7, 0.08);
+    const cedar = mat(0x5c2d0c, 0.05, 0.55);
+    const warmWin = mat(0xfef08a, 0.05, 0.2, 0xfbbf24, 0.72);
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.075, 0.52), cream);
+    plinth.position.y = 0.0375;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.27, 0.40), greenWall);
+    body.position.y = 0.195;
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.045, 0.44), cream);
+    cornice.position.y = 0.34;
+    const roof = createGableRoof(0.54, 0.20, 0.44, roofGreen);
+    roof.position.y = 0.36;
+    const ridgeCap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.47), cream);
+    ridgeCap.position.y = 0.565;
+
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, 0.03), cedar);
+    door.position.set(0, 0.135, 0.206);
+    for (const wx of [-0.14, 0.14]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.09, 0.025), warmWin);
+      win.position.set(wx, 0.21, 0.203);
+      const winB = win.clone();
+      winB.position.z = -0.203;
+      g.add(win, winB);
+    }
+    g.add(plinth, body, cornice, roof, ridgeCap, door);
+    return g;
+  },
+  // Villa Green House (crisp modern gable + wide panoramic warm windows + cedar pergola)
+  house_villa: () => {
+    const g = new THREE.Group();
+    const greenWall = mat(0x22c55e, 0.04, 0.34, 0x16a34a, 0.14);
+    const roofGreen = mat(0x16a34a, 0.04, 0.30, 0x15803d, 0.12);
+    const cream = mat(0xfff7e6, 0.03, 0.40, 0xfef3c7, 0.08);
+    const warmWin = mat(0xfef08a, 0.05, 0.18, 0xfbbf24, 0.74);
+    const gold = mat(0xfbbf24, 0.22, 0.26, 0xf59e0b, 0.26);
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.075, 0.52), cream);
+    plinth.position.y = 0.0375;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.28, 0.41), greenWall);
+    body.position.y = 0.20;
+    const roof = createGableRoof(0.58, 0.22, 0.48, roofGreen);
+    roof.position.y = 0.335;
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.035, 0.51), gold);
+    ridge.position.y = 0.56;
+    const winF = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.11, 0.03), warmWin);
+    winF.position.set(0, 0.21, 0.208);
+    const winB = winF.clone();
+    winB.position.z = -0.208;
+    g.add(plinth, body, roof, ridge, winF, winB);
+    return g;
+  },
+  // Grand Collectible Crimson-Red Monopoly Hotel with stepped wings, twin gables, golden Moroccan crown & portico
   hotel: () => {
     const g = new THREE.Group();
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.56, 0.48), mat(0xdc2626, 0.35, 0.35));
-    tower.position.y = 0.28;
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 0.52), mat(0xf5c451, 0.85, 0.22));
-    trim.position.y = 0.56;
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.24, 4), mat(0xf5c451, 0.85, 0.22));
-    spire.rotation.y = Math.PI / 4;
-    spire.position.y = 0.7;
-    g.add(tower, trim, spire);
+    const redBody = mat(0xef4444, 0.04, 0.32, 0xdc2626, 0.16);
+    const roofRed = mat(0xdc2626, 0.04, 0.28, 0xb91c1c, 0.14);
+    const cream = mat(0xfff7e6, 0.03, 0.40, 0xfef3c7, 0.08);
+    const gold = mat(0xfbbf24, 0.22, 0.26, 0xf59e0b, 0.28);
+    const warmWin = mat(0xfef08a, 0.05, 0.18, 0xfbbf24, 0.76);
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.085, 0.66), cream);
+    plinth.position.y = 0.0425;
+
+    // Wide lower 2-story colonnade wing
+    const mainWing = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.34, 0.50), redBody);
+    mainWing.position.y = 0.245;
+    const wingCornice = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.05, 0.54), gold);
+    wingCornice.position.y = 0.43;
+
+    // Grand projecting front portico entrance
+    const portico = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.12), cream);
+    portico.position.set(0, 0.195, 0.27);
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.15), gold);
+    awning.position.set(0, 0.325, 0.28);
+
+    // Tall central luxury tower
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.42), redBody);
+    tower.position.y = 0.61;
+    const towerCrown = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.055, 0.48), gold);
+    towerCrown.position.y = 0.79;
+    const towerRoof = createGableRoof(0.54, 0.24, 0.48, roofRed);
+    towerRoof.position.y = 0.81;
+    const ridgeCrest = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.045, 0.50), gold);
+    ridgeCrest.position.y = 1.055;
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), gold);
+    finial.position.y = 1.11;
+
+    // Warm-lit windows on front, back, and tower
+    for (const wx of [-0.28, -0.17, 0.17, 0.28]) {
+      const wf = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.03), warmWin);
+      wf.position.set(wx, 0.28, 0.252);
+      const wb = wf.clone();
+      wb.position.z = -0.252;
+      g.add(wf, wb);
+    }
+    for (const tx of [-0.13, 0, 0.13]) {
+      const tf = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.03), warmWin);
+      tf.position.set(tx, 0.61, 0.212);
+      const tb = tf.clone();
+      tb.position.z = -0.212;
+      g.add(tf, tb);
+    }
+    g.add(plinth, mainWing, wingCornice, portico, awning, tower, towerCrown, towerRoof, ridgeCrest, finial);
+    return g;
+  },
+  // Grand Moroccan Resort Red Hotel (wide wings + central octagonal cupola dome + gold trim)
+  hotel_resort: () => {
+    const g = new THREE.Group();
+    const redBody = mat(0xef4444, 0.04, 0.32, 0xdc2626, 0.16);
+    const roofRed = mat(0xdc2626, 0.04, 0.28, 0xb91c1c, 0.14);
+    const cream = mat(0xfff7e6, 0.03, 0.40, 0xfef3c7, 0.08);
+    const gold = mat(0xfbbf24, 0.22, 0.26, 0xf59e0b, 0.28);
+    const warmWin = mat(0xfef08a, 0.05, 0.18, 0xfbbf24, 0.76);
+
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.085, 0.66), cream);
+    plinth.position.y = 0.0425;
+    const baseWing = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.32, 0.50), redBody);
+    baseWing.position.y = 0.235;
+    const wingBand = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.05, 0.54), gold);
+    wingBand.position.y = 0.41;
+
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 0.42), redBody);
+    upper.position.y = 0.57;
+    const upperCrown = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.055, 0.48), gold);
+    upperCrown.position.y = 0.735;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), roofRed);
+    dome.position.y = 0.75;
+    const finial = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.17, 10), gold);
+    finial.position.y = 1.02;
+
+    const portico = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.12), cream);
+    portico.position.set(0, 0.185, 0.27);
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.045, 0.15), gold);
+    awning.position.set(0, 0.305, 0.28);
+
+    for (const wx of [-0.28, -0.17, 0.17, 0.28]) {
+      const wf = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.03), warmWin);
+      wf.position.set(wx, 0.26, 0.252);
+      const wb = wf.clone();
+      wb.position.z = -0.252;
+      g.add(wf, wb);
+    }
+    for (const tx of [-0.13, 0, 0.13]) {
+      const tf = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.03), warmWin);
+      tf.position.set(tx, 0.57, 0.212);
+      const tb = tf.clone();
+      tb.position.z = -0.212;
+      g.add(tf, tb);
+    }
+    g.add(plinth, baseWing, wingBand, upper, upperCrown, dome, finial, portico, awning);
     return g;
   },
 };
 
 (async () => {
+  const selected = new Set(process.argv.slice(2));
   for (const [name, fn] of Object.entries(builders)) {
+    if (selected.size && !selected.has(name)) continue;
     const sz = await exportGLB(fn(), path.join('public', 'models', 'tokens', `${name}.glb`));
     console.log(`Exported tokens/${name}.glb (${sz} bytes)`);
   }
   for (const [name, fn] of Object.entries(npcBuilders)) {
+    if (selected.size && !selected.has(name)) continue;
     const sz = await exportGLB(fn(), path.join('public', 'models', 'npcs', `${name}.glb`));
     console.log(`Exported npcs/${name}.glb (${sz} bytes)`);
   }
   for (const [name, fn] of Object.entries(buildingBuilders)) {
+    if (selected.size && !selected.has(name)) continue;
     const sz = await exportGLB(fn(), path.join('public', 'models', 'buildings', `${name}.glb`));
     console.log(`Exported buildings/${name}.glb (${sz} bytes)`);
   }

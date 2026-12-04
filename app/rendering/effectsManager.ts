@@ -1,10 +1,15 @@
 import * as THREE from 'three'
 import type { GameState } from '~/types/game'
 import {
+  BOARD_LAYER_Y,
+  getBuildingModelPath,
   getHousePlotWorldPosition,
   getSpaceCenterWorld,
 } from '~/rendering/boardCoordinates'
 import { modelLoader, ModelLoaderRegistry } from '~/rendering/modelLoader'
+
+export const POLICE_PICKUP_SCALE = 0.62
+export const POLICE_PICKUP_FLOOR = 0.04
 
 interface ParticleItem {
   mesh: THREE.Mesh
@@ -14,12 +19,20 @@ interface ParticleItem {
   active: boolean
 }
 
+interface AnimatingBuilding {
+  obj: THREE.Object3D
+  targetScale: number
+  targetY: number
+  elapsed: number
+  duration: number
+}
+
 export class EffectsManager {
   public readonly group = new THREE.Group()
   private buildingsGroup = new THREE.Group()
   private buildingEntries = new Map<string, THREE.Object3D>()
+  private animatingBuildings: AnimatingBuilding[] = []
   private tileHighlightRing: THREE.Mesh
-  private jailAlertRing: THREE.Mesh
   private policeCruiser: THREE.Group | null = null
   private policeOfficer: THREE.Group | null = null
   private policeActive = false
@@ -35,11 +48,13 @@ export class EffectsManager {
   private ambientBeads: THREE.Mesh[] = []
 
   private buildingSyncSignature = ''
+  private hasSyncedBuildingsOnce = false
   private disposed = false
 
   constructor(private readonly scene: THREE.Scene) {
     this.group.name = 'EffectsGroup'
     this.buildingsGroup.name = 'BuildingsGroup'
+    this.buildingsGroup.renderOrder = 2
     this.group.add(this.buildingsGroup)
 
     // Tile step highlight ring
@@ -54,23 +69,9 @@ export class EffectsManager {
         side: THREE.DoubleSide,
       }),
     )
-    this.tileHighlightRing.position.y = 0.025
+    this.tileHighlightRing.position.y = BOARD_LAYER_Y.HIGHLIGHT_RING
+    this.tileHighlightRing.renderOrder = 1
     this.group.add(this.tileHighlightRing)
-
-    // Police/Arrest strobe ring
-    const alertGeo = new THREE.RingGeometry(0.4, 0.62, 32)
-    alertGeo.rotateX(-Math.PI / 2)
-    this.jailAlertRing = new THREE.Mesh(
-      alertGeo,
-      new THREE.MeshBasicMaterial({
-        color: '#ef4444',
-        transparent: true,
-        opacity: 0,
-        side: THREE.DoubleSide,
-      }),
-    )
-    this.jailAlertRing.position.y = 0.03
-    this.group.add(this.jailAlertRing)
 
     this.policeSpotLight = new THREE.PointLight('#3b82f6', 0, 5.5)
     this.policeSpotLight.position.set(0, 1.2, 0)
@@ -108,6 +109,7 @@ export class EffectsManager {
 
     scene.add(this.group)
     this.preloadPoliceModels()
+    modelLoader.preloadAll([getBuildingModelPath(false), getBuildingModelPath(true)])
   }
 
   private preloadPoliceModels(): void {
@@ -118,7 +120,7 @@ export class EffectsManager {
           ModelLoaderRegistry.disposeObject(m)
           return
         }
-        m.scale.setScalar(0.32)
+        m.scale.setScalar(POLICE_PICKUP_SCALE)
         m.visible = false
         this.policeCruiser = m
         this.policeLightRed = m.getObjectByName('light_red') ?? null
@@ -150,7 +152,14 @@ export class EffectsManager {
     }
   }
 
-  public syncBuildingsFromState(state: GameState): void {
+  public syncBuildingsFromState(state: GameState, animate = true): void {
+    if (!animate) {
+      for (const b of this.animatingBuildings) {
+        b.obj.scale.setScalar(b.targetScale)
+        b.obj.position.y = b.targetY
+      }
+      this.animatingBuildings = []
+    }
     // Build compact deterministic signature to avoid rebuilding unchanged models
     const parts: string[] = []
     for (let id = 0; id < 40; id++) {
@@ -160,6 +169,8 @@ export class EffectsManager {
       else if (p.houses > 0) parts.push(`${id}:${p.houses}`)
     }
     const sig = parts.join('|')
+    const isInitialSync = !this.hasSyncedBuildingsOnce
+    this.hasSyncedBuildingsOnce = true
     if (sig === this.buildingSyncSignature) return
     this.buildingSyncSignature = sig
 
@@ -172,14 +183,14 @@ export class EffectsManager {
         const key = `${id}:hotel:0`
         desiredKeys.add(key)
         if (!this.buildingEntries.has(key)) {
-          this.spawnBuildingMesh(key, id, 0, true)
+          this.spawnBuildingMesh(key, id, 0, true, animate && !isInitialSync)
         }
       } else {
         for (let h = 0; h < p.houses; h++) {
           const key = `${id}:house:${h}`
           desiredKeys.add(key)
           if (!this.buildingEntries.has(key)) {
-            this.spawnBuildingMesh(key, id, h, false)
+            this.spawnBuildingMesh(key, id, h, false, animate && !isInitialSync)
           }
         }
       }
@@ -187,6 +198,7 @@ export class EffectsManager {
 
     for (const [key, obj] of this.buildingEntries.entries()) {
       if (!desiredKeys.has(key)) {
+        this.animatingBuildings = this.animatingBuildings.filter((b) => b.obj !== obj)
         this.buildingsGroup.remove(obj)
         ModelLoaderRegistry.disposeObject(obj)
         this.buildingEntries.delete(key)
@@ -194,9 +206,16 @@ export class EffectsManager {
     }
   }
 
-  private spawnBuildingMesh(key: string, spaceId: number, idx: number, isHotel: boolean): void {
+  private spawnBuildingMesh(
+    key: string,
+    spaceId: number,
+    idx: number,
+    isHotel: boolean,
+    animateRise: boolean,
+  ): void {
     const pos = getHousePlotWorldPosition(spaceId, idx, isHotel)
-    const path = isHotel ? '/models/buildings/hotel.glb' : '/models/buildings/house.glb'
+    const path = getBuildingModelPath(isHotel)
+    const targetScale = isHotel ? 0.50 : 0.35
     const placeholder = new THREE.Object3D()
     this.buildingsGroup.add(placeholder)
     this.buildingEntries.set(key, placeholder)
@@ -209,13 +228,34 @@ export class EffectsManager {
           return
         }
         this.buildingsGroup.remove(placeholder)
-        model.scale.setScalar(isHotel ? 0.23 : 0.18)
-        model.position.set(pos.x, pos.y + 0.03, pos.z)
+        model.name = key
         model.rotation.y = pos.rotationY
+        model.scale.setScalar(targetScale)
+        model.position.set(0, 0, 0)
+        model.updateMatrixWorld(true)
+        const box = new THREE.Box3().setFromObject(model)
+        const minY = Number.isFinite(box.min.y) ? box.min.y : 0
+        const targetY = BOARD_LAYER_Y.BUILDINGS - minY
+
+        if (animateRise && !document.hidden) {
+          model.scale.setScalar(targetScale * 0.72)
+          model.position.set(pos.x, targetY + 0.12, pos.z)
+          this.animatingBuildings.push({
+            obj: model,
+            targetScale,
+            targetY,
+            elapsed: 0,
+            duration: isHotel ? 0.42 : 0.28,
+          })
+        } else {
+          model.scale.setScalar(targetScale)
+          model.position.set(pos.x, targetY, pos.z)
+        }
         model.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
             obj.castShadow = true
             obj.receiveShadow = true
+            obj.renderOrder = 2
           }
         })
         this.buildingsGroup.add(model)
@@ -271,37 +311,62 @@ export class EffectsManager {
     cruiserYaw?: number
     officerX?: number
     officerZ?: number
-    alertSpaceId?: number | null
+    officerYaw?: number
+    officerY?: number
+    hideOfficer?: boolean
+    scale?: number
   }): void {
+    if (params.active && !this.policeActive) this.policeElapsed = 0
     this.policeActive = params.active
     if (!params.active) {
       if (this.policeCruiser) this.policeCruiser.visible = false
       if (this.policeOfficer) this.policeOfficer.visible = false
-      ;(this.jailAlertRing.material as THREE.MeshBasicMaterial).opacity = 0
       this.policeSpotLight.intensity = 0
       return
     }
 
     if (this.policeCruiser && params.cruiserX !== undefined && params.cruiserZ !== undefined) {
       this.policeCruiser.visible = true
-      this.policeCruiser.position.set(params.cruiserX, 0.04, params.cruiserZ)
+      this.policeCruiser.scale.setScalar(POLICE_PICKUP_SCALE * (params.scale ?? 1))
+      this.policeCruiser.position.set(params.cruiserX, POLICE_PICKUP_FLOOR, params.cruiserZ)
       this.policeCruiser.rotation.y = params.cruiserYaw ?? 0
       this.policeSpotLight.position.set(params.cruiserX, 1.1, params.cruiserZ)
     }
 
+    if (params.hideOfficer && this.policeOfficer) this.policeOfficer.visible = false
     if (this.policeOfficer && params.officerX !== undefined && params.officerZ !== undefined) {
       this.policeOfficer.visible = true
-      this.policeOfficer.position.set(params.officerX, 0.03, params.officerZ)
-    }
-
-    if (params.alertSpaceId !== undefined && params.alertSpaceId !== null) {
-      const c = getSpaceCenterWorld(params.alertSpaceId)
-      this.jailAlertRing.position.set(c.x, 0.03, c.z)
-      ;(this.jailAlertRing.material as THREE.MeshBasicMaterial).opacity = 0.85
+      this.policeOfficer.scale.setScalar(0.34 * (params.scale ?? 1))
+      this.policeOfficer.position.set(params.officerX, BOARD_LAYER_Y.TOKENS + (params.officerY ?? 0), params.officerZ)
+      this.policeOfficer.rotation.y = params.officerYaw ?? 0
     }
   }
 
   public update(dt: number, elapsed: number): void {
+    // Animate newly constructed Moroccan houses & hotels rising onto tiles
+    if (this.animatingBuildings.length > 0) {
+      const remaining: AnimatingBuilding[] = []
+      for (const b of this.animatingBuildings) {
+        b.elapsed += dt
+        const raw = Math.min(1, b.elapsed / b.duration)
+        // Ease-out back curve + soft tactile squash-settle upon touching the board
+        const c1 = 1.65
+        const c3 = c1 + 1
+        const eased = 1 + c3 * Math.pow(raw - 1, 3) + c1 * Math.pow(raw - 1, 2)
+        const baseS = Math.max(0.02, b.targetScale * eased)
+        const settle = raw > 0.7 ? Math.sin(((raw - 0.7) / 0.3) * Math.PI) * 0.08 : 0
+        b.obj.scale.set(baseS * (1 + settle * 0.6), baseS * (1 - settle), baseS * (1 + settle * 0.6))
+        b.obj.position.y = b.targetY + Math.sin(raw * Math.PI) * 0.11
+        if (raw < 1) {
+          remaining.push(b)
+        } else {
+          b.obj.scale.setScalar(b.targetScale)
+          b.obj.position.y = b.targetY
+        }
+      }
+      this.animatingBuildings = remaining
+    }
+
     // Update particles
     for (const p of this.particles) {
       if (!p.active) continue
@@ -327,11 +392,10 @@ export class EffectsManager {
     // Police alternating red / blue strobe
     if (this.policeActive) {
       this.policeElapsed += dt
-      const redPhase = Math.sin(this.policeElapsed * 16) > 0
+      const redPhase = Math.sin(this.policeElapsed * 7) > 0
       const strobeColor = redPhase ? '#ef4444' : '#3b82f6'
-      ;(this.jailAlertRing.material as THREE.MeshBasicMaterial).color.set(strobeColor)
       this.policeSpotLight.color.set(strobeColor)
-      this.policeSpotLight.intensity = 3.2
+      this.policeSpotLight.intensity = 0.8
       if (this.policeLightRed) this.policeLightRed.scale.setScalar(redPhase ? 1.55 : 0.75)
       if (this.policeLightBlue) this.policeLightBlue.scale.setScalar(!redPhase ? 1.55 : 0.75)
     }
@@ -371,8 +435,6 @@ export class EffectsManager {
     }
     this.tileHighlightRing.geometry.dispose()
     ;(this.tileHighlightRing.material as THREE.Material).dispose()
-    this.jailAlertRing.geometry.dispose()
-    ;(this.jailAlertRing.material as THREE.Material).dispose()
     if (this.policeCruiser) ModelLoaderRegistry.disposeObject(this.policeCruiser)
     if (this.policeOfficer) ModelLoaderRegistry.disposeObject(this.policeOfficer)
     this.group.parent?.remove(this.group)

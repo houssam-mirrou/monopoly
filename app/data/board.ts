@@ -17,12 +17,18 @@ export const COLOR_GROUP_META: Record<
 export const RAILROAD_IDS = [5, 15, 25, 35] as const
 export const UTILITY_IDS = [12, 28] as const
 
+export const DECK_ILLUSTRATIONS = {
+  chance: '/images/medina/zher-card.webp',
+  chest: '/images/medina/sando9-card.webp',
+} as const
+
 export const BOARD_SPACES: BoardSpace[] = [
   {
     id: 0,
     name: 'Départ',
     shortName: 'Départ',
     type: 'go',
+    image: '/images/medina/depart.webp',
     description: 'Khed 200 DH kol merra kadwez wla katw9ef f Départ.',
   },
   {
@@ -35,6 +41,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [2, 10, 30, 90, 160, 250],
     houseCost: 50,
     mortgageValue: 30,
+    image: '/images/properties/jamaa_lfna.jpg',
     description: 'Sa7a chahira f Marrakech 3amra b l7al9a o lmakla o siyaha.',
   },
   {
@@ -42,7 +49,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Sando9 lmfaja2at',
     shortName: 'Sando9',
     type: 'chest',
-    image: '/images/icon_chest.jpg',
+    image: '/images/medina/sando9.webp',
     description: 'Jbed wer9a mn Sando9 lmfaja2at — ya rbe7 ya chi dariba khfifa!',
   },
   {
@@ -55,6 +62,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [4, 20, 60, 180, 320, 450],
     houseCost: 50,
     mortgageValue: 30,
+    image: '/images/properties/gueliz.jpg',
     description: '7ay modarne f 9alb Marrakech 3amer b l9hawi o lmagazat.',
   },
   {
@@ -62,6 +70,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Dariba dyal lmdina',
     shortName: 'Dariba',
     type: 'tax',
+    image: '/images/medina/dariba.webp',
     taxAmount: 200,
     description: 'Khless 200 DH dyal dariba l Banka.',
   },
@@ -72,6 +81,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     type: 'railroad',
     price: 200,
     mortgageValue: 100,
+    image: '/images/properties/gare_marrakech.jpg',
     description: 'Ma7atta dyal tran f Marrakech. Lkra kaytla3 m3a lgares li 3ndek (25/50/100/200 DH).',
   },
   {
@@ -84,6 +94,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [6, 30, 90, 270, 400, 550],
     houseCost: 50,
     mortgageValue: 50,
+    image: '/images/properties/mhamid.jpg',
     description: '7ay ch3bi o nachet f Marrakech b taman monassib o krayat mzyanin.',
   },
   {
@@ -91,7 +102,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Zher',
     shortName: 'Zher',
     type: 'chance',
-    image: '/images/icon_chance.jpg',
+    image: '/images/medina/zher.webp',
     description: 'Jbed wer9a dyal Zher o chouf chno mkhebbi lik l9adar!',
   },
   {
@@ -104,6 +115,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [6, 30, 90, 270, 400, 550],
     houseCost: 50,
     mortgageValue: 50,
+    image: '/images/properties/marrakech.jpg',
     description: 'Lmdina l7amra, mdinat lfer7a o siyaha o riadat lghalya.',
   },
   {
@@ -116,6 +128,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [8, 40, 100, 300, 450, 600],
     houseCost: 50,
     mortgageValue: 60,
+    image: '/images/properties/taghazout.jpg',
     description: 'Bled surf o lba7r 7da Agadir — kolchi bgha ykri hna f sif.',
   },
   {
@@ -123,7 +136,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'L7ebs / Ziyara',
     shortName: 'L7ebs',
     type: 'jail',
-    image: '/images/icon_jail.jpg',
+    image: '/images/medina/l7ebs.webp',
     description: 'Ghir katdor hna ila jiti b zher, wla msdoud 3lik ila chedk lbolissi.',
   },
   {
@@ -136,6 +149,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [10, 50, 150, 450, 625, 750],
     houseCost: 100,
     mortgageValue: 70,
+    image: '/images/properties/agadir.jpg',
     description: 'Corniche o chms twila l3am kamel f Souss.',
   },
   {
@@ -145,6 +159,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     type: 'utility',
     price: 150,
     mortgageValue: 75,
+    image: '/images/medina/charika-do.webp',
     description: 'Charika dyal l-kahraba2. Lkra = 4x zher (wla 10x ila 3ndek charikat b jouj).',
   },
   {
@@ -157,6 +172,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [10, 50, 150, 450, 625, 750],
     houseCost: 100,
     mortgageValue: 70,
+    image: '/images/properties/essaouira.webp',
     description: 'Mogador, lmdina l9dima o riya7 lba7r o lfestivalat.',
   },
   {
@@ -169,6 +185,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [12, 60, 180, 500, 700, 900],
     houseCost: 100,
     mortgageValue: 80,
+    image: '/images/properties/safi.webp',
     description: 'Mdinat lkhazaf o lba7r o ttidjara lba7riya.',
   },
   {
@@ -178,6 +195,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     type: 'railroad',
     price: 200,
     mortgageValue: 100,
+    image: '/images/properties/gare_casa.webp',
     description: 'Casa-Voyageurs — akbar ma7atta f lmdina l-i9tisadiya.',
   },
   {
@@ -190,6 +208,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [14, 70, 200, 550, 750, 950],
     houseCost: 100,
     mortgageValue: 90,
+    image: '/images/properties/fes.webp',
     description: 'L3asima l3ilmiya b lmdina l9dima o riadat ttarikhiya.',
   },
   {
@@ -197,7 +216,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Sando9 lmfaja2at',
     shortName: 'Sando9',
     type: 'chest',
-    image: '/images/icon_chest.jpg',
+    image: '/images/medina/sando9.webp',
     description: 'Jbed wer9a mn Sando9 lmfaja2at.',
   },
   {
@@ -210,6 +229,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [14, 70, 200, 550, 750, 950],
     houseCost: 100,
     mortgageValue: 90,
+    image: '/images/properties/meknes.jpg',
     description: 'Lmdina l-isma3iliya b l2aswar o Bab Mansour.',
   },
   {
@@ -222,6 +242,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [16, 80, 220, 600, 800, 1000],
     houseCost: 100,
     mortgageValue: 100,
+    image: '/images/properties/chefchaouen.jpg',
     description: 'Jwhara zzer9a f jbal Rif, ma7bouba 3nd kolchi.',
   },
   {
@@ -229,6 +250,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Parking fabor',
     shortName: 'Parking',
     type: 'parking',
+    image: '/images/medina/parking-fabor.webp',
     description: 'Rta7 chwiya hna fabor! Ila kan jackpot mcha3el katakhod lflouss li tjm3o.',
   },
   {
@@ -241,6 +263,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [18, 90, 250, 700, 875, 1050],
     houseCost: 150,
     mortgageValue: 110,
+    image: '/images/properties/tanger.jpg',
     description: '3arousst chamal, bin lba7r l2abyad o l2atlasi.',
   },
   {
@@ -248,7 +271,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Zher',
     shortName: 'Zher',
     type: 'chance',
-    image: '/images/icon_chance.jpg',
+    image: '/images/medina/zher.webp',
     description: 'Jbed wer9a dyal Zher.',
   },
   {
@@ -261,6 +284,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [18, 90, 250, 700, 875, 1050],
     houseCost: 150,
     mortgageValue: 110,
+    image: '/images/properties/rabat.webp',
     description: 'L3asima l2idariya, 7ay Hassan o l2oudaias.',
   },
   {
@@ -273,6 +297,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [20, 100, 300, 750, 925, 1100],
     houseCost: 150,
     mortgageValue: 120,
+    image: '/images/properties/hay_riad.webp',
     description: '7ay ra9i f Rbat 3amer b charikat o lvillat lkbira.',
   },
   {
@@ -282,6 +307,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     type: 'railroad',
     price: 200,
     mortgageValue: 100,
+    image: '/images/properties/gare_rabat.webp',
     description: 'Rabat-Agdal — ma7atta dyal l-Boraq f 9alb Rbat.',
   },
   {
@@ -294,6 +320,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [22, 110, 330, 800, 975, 1150],
     houseCost: 150,
     mortgageValue: 130,
+    image: '/images/properties/agdal.webp',
     description: 'Chari3 nachet b lmagazat o l9hawi o ttolab.',
   },
   {
@@ -306,6 +333,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [22, 110, 330, 800, 975, 1150],
     houseCost: 150,
     mortgageValue: 130,
+    image: '/images/properties/maarif.webp',
     description: 'Twin Center o chware3 ttidjara f 9alb Casablanca.',
   },
   {
@@ -315,6 +343,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     type: 'utility',
     price: 150,
     mortgageValue: 75,
+    image: '/images/medina/charika-lma.webp',
     description: 'Charika dyal lma o s9i. Lkra = 4x zher (10x ila 3ndek Charika dyal do m3aha).',
   },
   {
@@ -327,6 +356,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [24, 120, 360, 850, 1025, 1200],
     houseCost: 150,
     mortgageValue: 140,
+    image: '/images/properties/ain_diab.webp',
     description: 'Corniche Ain Diab f Casa — lba7r, lma7allat o lhotels.',
   },
   {
@@ -334,6 +364,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Sir l7ebs',
     shortName: 'Sir l7ebs',
     type: 'goto_jail',
+    image: '/images/medina/sir-l7ebs.webp',
     description: 'Dour nichan l7ebs bla ma tdwez mn Départ o bla 200 DH!',
   },
   {
@@ -346,6 +377,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [26, 130, 390, 900, 1100, 1275],
     houseCost: 200,
     mortgageValue: 150,
+    image: '/images/properties/casablanca.webp',
     description: 'L9alb l2i9tisadi dyal l-Maghrib — flouss o charikat.',
   },
   {
@@ -358,6 +390,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [26, 130, 390, 900, 1100, 1275],
     houseCost: 200,
     mortgageValue: 150,
+    image: '/images/properties/anfa.webp',
     description: '7ay l2aghniya2 o lvillat f gharb Casablanca.',
   },
   {
@@ -365,7 +398,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Sando9 lmfaja2at',
     shortName: 'Sando9',
     type: 'chest',
-    image: '/images/icon_chest.jpg',
+    image: '/images/medina/sando9.webp',
     description: 'Jbed wer9a mn Sando9 lmfaja2at.',
   },
   {
@@ -378,6 +411,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [28, 150, 450, 1000, 1200, 1400],
     houseCost: 200,
     mortgageValue: 160,
+    image: '/images/properties/palmeraie.webp',
     description: 'Nakhil Marrakech o lpalaisat o lhotels 5 nojoum.',
   },
   {
@@ -387,6 +421,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     type: 'railroad',
     price: 200,
     mortgageValue: 100,
+    image: '/images/properties/gare_tanger.webp',
     description: 'Ma7atta Tanger-Ville dyal l-Boraq li katrbet chamal b Casa.',
   },
   {
@@ -394,7 +429,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Zher',
     shortName: 'Zher',
     type: 'chance',
-    image: '/images/icon_chance.jpg',
+    image: '/images/medina/zher.webp',
     description: 'Jbed wer9a dyal Zher.',
   },
   {
@@ -407,6 +442,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [35, 175, 500, 1100, 1300, 1500],
     houseCost: 200,
     mortgageValue: 175,
+    image: '/images/properties/ifrane.webp',
     description: 'Swisra dyal l-Maghrib — ttelj, lghaba, o lchaletat lghalya.',
   },
   {
@@ -414,6 +450,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     name: 'Dariba dyal rfaha',
     shortName: 'Dariba Luxe',
     type: 'tax',
+    image: '/images/medina/dariba-rfaha.webp',
     taxAmount: 100,
     description: 'Khless 100 DH dyal daribat rfaha l Banka.',
   },
@@ -427,7 +464,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [50, 200, 600, 1400, 1700, 2000],
     houseCost: 200,
     mortgageValue: 200,
-    image: '/images/prop_empire_tower.jpg',
+    image: '/images/properties/bouskoura.webp',
     description: 'Aghla blassa f l3ba! Villas dyal lghaba f Bouskoura b kra khayali.',
   },
 ]

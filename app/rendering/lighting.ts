@@ -9,10 +9,10 @@ export interface SceneLightingHandles {
 }
 
 export function createSceneLighting(scene: THREE.Scene): SceneLightingHandles {
-  const ambient = new THREE.HemisphereLight('#d6e4ff', '#101827', 1.25)
+  const ambient = new THREE.HemisphereLight('#eef4ff', '#1e293b', 1.6)
   scene.add(ambient)
 
-  const keyLight = new THREE.DirectionalLight('#fff2d6', 2.0)
+  const keyLight = new THREE.DirectionalLight('#fff6e0', 2.35)
   keyLight.position.set(5.5, 13.5, 6.5)
   keyLight.castShadow = true
   keyLight.shadow.mapSize.set(1024, 1024)

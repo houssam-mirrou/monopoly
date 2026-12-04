@@ -33,6 +33,7 @@ const props = defineProps<{
   gameState: GameState
   localPlayerId: string
   incomingTrade?: TradeOffer | null
+  initialPartnerId?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -92,7 +93,9 @@ const selectedPartnerId = ref<string>(
     ? props.incomingTrade!.fromPlayerId
     : isOutgoingPending.value
       ? props.incomingTrade!.toPlayerId
-      : partners.value[0]?.id ?? '',
+      : props.initialPartnerId && partners.value.some((p) => p.id === props.initialPartnerId)
+        ? props.initialPartnerId
+        : partners.value[0]?.id ?? '',
 )
 
 const offerCash = ref<number>(
@@ -654,7 +657,6 @@ function enterCounterMode() {
                       :key="item.prop.spaceId"
                       :game-state="gameState"
                       :property-state="item.prop"
-                      :owner="selfPlayer"
                       :selected="offerPropIds.includes(item.prop.spaceId)"
                       :disabled="item.disabled"
                       :disabled-reason="item.disabledReason"
@@ -850,7 +852,6 @@ function enterCounterMode() {
                       :key="item.prop.spaceId"
                       :game-state="gameState"
                       :property-state="item.prop"
-                      :owner="partnerPlayer"
                       :selected="requestPropIds.includes(item.prop.spaceId)"
                       :disabled="item.disabled"
                       :disabled-reason="item.disabledReason"

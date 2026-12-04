@@ -1,4 +1,4 @@
-# Monopoly: Empire City — Architecture & Multiplayer Protocol
+# Monopoly: Maghrib — Architecture & Multiplayer Protocol
 
 ## 1. Deployment & Runtime Constraints
 - **100% Client-Side Static Nuxt 4 SPA**: Configured with `ssr: false` and generated with `npm run generate` into `.output/public` for zero-backend static hosting on Vercel.
@@ -11,9 +11,9 @@
 
 Pure TypeScript modules with zero Vue, Pinia, or PeerJS dependencies:
 
-- `boardEngine.ts` — Board topology, space lookup, monopoly ownership detection, even-building validation, property rent calculation (base, monopoly 2x, 1–4 houses, hotel, railroad scaling, utility 4x/10x roll multipliers, mortgaged = $0).
-- `economyEngine.ts` — Cash transfers, passing GO (`+$200`), taxes, mortgage (`+50%` price), unmortgage (`-55%` price = 110% of mortgage value), finite bank house (32) and hotel (12) inventory, building construction/sale (`50%` refund), net worth calculation, and bankruptcy asset liquidation (to creditor or bank).
-- `jailEngine.ts` — Sending to jail, consecutive doubles counter (3 doubles = Go to Jail), bail payment (`$50`), Get Out of Jail Free card usage, rolling for doubles (max 3 attempts; forced `$50` bail or debt resolution on 3rd failed roll).
+- `boardEngine.ts` — Board topology, space lookup, monopoly ownership detection, even-building validation, property rent calculation (base, monopoly 2x, 1–4 houses, hotel, railroad scaling, utility 4x/10x roll multipliers, mortgaged = 0 DH).
+- `economyEngine.ts` — Cash transfers, passing GO (`+200 DH`), taxes, mortgage (`+50%` price), unmortgage (`-55%` price = 110% of mortgage value), finite bank house (32) and hotel (12) inventory, building construction/sale (`50%` refund), net worth calculation, and bankruptcy asset liquidation (to creditor or bank).
+- `jailEngine.ts` — Sending to jail, consecutive doubles counter (3 doubles = Go to Jail), bail payment (`50 DH`), Get Out of Jail Free card usage, rolling for doubles (max 3 attempts; forced `50 DH` bail or debt resolution on 3rd failed roll).
 - `auctionEngine.ts` — Live multi-player property auction state machine (starting bid, increments, pass tracking, active bidder rotation, winner settlement).
 - `tradeEngine.ts` — Two-sided trade offer validation (cash, unimproved properties without houses/hotels on their color group, Get Out of Jail Free cards), acceptance, rejection, counteroffer.
 - `turnEngine.ts` — Explicit turn phases (`WAITING_FOR_PLAYERS`, `TURN_START`, `AWAITING_ROLL`, `ROLLING_DICE`, `MOVING_PLAYER`, `RESOLVING_TILE`, `PROPERTY_DECISION`, `AUCTION`, `CARD_REVEAL`, `PAYING_RENT`, `DEBT_RESOLUTION`, `JAIL_DECISION`, `MANAGEMENT`, `TURN_END`, `GAME_OVER`) and `getValidActions(state, playerId)`.
@@ -55,3 +55,15 @@ Pure TypeScript modules with zero Vue, Pinia, or PeerJS dependencies:
 - `lobby.store.ts` — Room metadata, 8 player seats, character + token claims, ready flags, match rules, and host/guest role state.
 - `multiplayer.store.ts` — PeerJS connection status, peer latency, connected guests map (up to 7 guests + host = 8 players), action queue/ack tracking, and disconnect/reconnect dialogs.
 - `game.store.ts` — Reactive `GameState` mirror paired with `animationManager`, active modal triggers, selected board space, activity feed, and local persistence (`localStorage` versioned v2 saves).
+
+## Arrest playback and recovery
+
+Host snapshots still commit jail and balances immediately. The animation manager uses queued event IDs and per-player visual locations to retain the origin during dice playback and land the walk outside jail. Only `PLAYER_ARRESTED` starts the cinematic. The Three.js token overrides keep rendered coordinates under the owner's timeline, and the manager reconciles to the current authoritative targets after playback. The paired `PLAYER_SENT_TO_JAIL` event remains compatible with earlier snapshots and does not trigger playback. `PLAYER_RELEASED_FROM_JAIL` moves the piece to the visitor strip and shows the release notification.
+
+The GSAP sequence reads the token's current world position and escorts it through the board interior into a calculated jail slot. The cruiser and officer share that timeline, with a slow alternating light and bounded siren. Cancellation kills the timeline and siren, clears transient effects and overrides, and snaps to the snapshot. Hidden tabs consume incoming event IDs without playback. Reconnect and new game snapshots seed the queue with known event history. Reduced-motion and cinematic settings use direct placement.
+
+### Pickup transport and construction pieces
+
+The police timeline holds the token at its visual arrest point, then loads it onto the pickup. During the ride, one path and tangent position both the pickup and the token, so the piece stays aligned with the bed as the vehicle turns. The token steps from the vehicle into its assigned cell and restores its ordinary scale. Scene cancellation uses the existing animation manager to clear the overrides and NPCs.
+
+Construction meshes are derived from authoritative property counts. Four stable positions in the inner strip of a tile keep houses distinct from the artwork and the outer token zone. The renderer replaces the four house keys with one centered hotel key at upgrade. New placements ease down to the board with a short scale settle. Initial scene attachment, hidden-state reconciliation and reduced-motion playback set buildings directly in place.

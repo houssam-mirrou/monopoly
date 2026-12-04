@@ -74,7 +74,7 @@ function startMatch() {
 </script>
 
 <template>
-  <div class="min-h-screen w-full flex flex-col justify-between bg-gradient-to-br from-dark-surface-container-lowest via-deep-navy to-dark-surface-container-low px-4 sm:px-gutter-xl py-gutter-lg gap-6">
+  <div class="min-h-screen w-full flex flex-col justify-between moroccan-stage px-4 sm:px-gutter-xl py-gutter-lg gap-6">
     <!-- Header -->
     <header class="flex items-center justify-between gap-4 flex-wrap max-w-7xl w-full mx-auto">
       <div class="flex items-center gap-3">
@@ -149,7 +149,7 @@ function startMatch() {
           @click="lobbyStore.setSetupMode('local')"
         >
           <div class="relative rounded-lg overflow-hidden aspect-[4/3] bg-dark-surface-container-lowest w-full">
-            <img src="/images/city_isometric_center.jpg" alt="L3eb m3a s7abek" class="w-full h-full object-cover" />
+            <img src="/images/medina/medina.webp" alt="L3eb m3a s7abek" class="w-full h-full object-cover" />
             <span
               v-if="lobbyStore.setupMode === 'local'"
               class="absolute top-3 left-3 px-3 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm"

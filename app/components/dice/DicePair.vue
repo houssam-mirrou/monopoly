@@ -24,12 +24,30 @@ const PIP_POSITIONS: Record<number, number[]> = {
 watch(
   () => [props.die1, props.die2, props.rolling],
   () => {
-    if (settings.reducedMotion || !d1Ref.value || !d2Ref.value) return
-    const dur = 0.35 * settings.speedMultiplier
+    if (!d1Ref.value || !d2Ref.value) return
+    gsap.killTweensOf([d1Ref.value, d2Ref.value])
+    if (settings.reducedMotion) {
+      gsap.set([d1Ref.value, d2Ref.value], { rotate: 0, scale: 1, y: 0 })
+      return
+    }
+    if (props.rolling) {
+      gsap.to([d1Ref.value, d2Ref.value], {
+        rotate: 12,
+        y: -3,
+        scale: 0.94,
+        duration: 0.11,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+        stagger: 0.05,
+      })
+      return
+    }
+    const dur = 0.28 * settings.speedMultiplier
     gsap.fromTo(
       [d1Ref.value, d2Ref.value],
-      { rotate: -18, scale: 0.85, y: -8 },
-      { rotate: 0, scale: 1, y: 0, duration: Math.max(0.08, dur), ease: 'back.out(2)', stagger: 0.05 },
+      { rotate: -10, scale: 0.9, y: -4 },
+      { rotate: 0, scale: 1, y: 0, duration: Math.max(0.08, dur), ease: 'back.out(1.6)', stagger: 0.04 },
     )
   },
 )

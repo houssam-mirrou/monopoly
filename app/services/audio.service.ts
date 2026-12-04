@@ -155,7 +155,7 @@ class AudioService {
     }
   }
 
-  public playSfx(name: SoundEffectName): void {
+  public playSfx(name: SoundEffectName): (() => void) | undefined {
     if (typeof window === 'undefined') return
     const vol = this.effectiveSfxVolume(name)
     if (vol <= 0) return
@@ -165,7 +165,8 @@ class AudioService {
       const sound = this.sfx.get(name)
       if (sound) {
         sound.volume(vol)
-        sound.play()
+        const playback = sound.play()
+        return () => { sound.stop(playback) }
       }
     } catch {
       // Ignore browser autoplay or audio decode restrictions gracefully

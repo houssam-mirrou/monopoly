@@ -46,8 +46,14 @@ export function sendPlayerToJail(state: GameState, playerId: string, reason: str
 
 export function releaseFromJail(state: GameState, playerId: string): void {
   const player = getPlayer(state, playerId)
+  if (!player.inJail) return
   player.inJail = false
   player.jailTurns = 0
+  emitVisualEvent(state, {
+    type: 'PLAYER_RELEASED_FROM_JAIL',
+    playerId,
+    fromSpaceId: player.position,
+  })
 }
 
 export function payJailBail(state: GameState, playerId: string): boolean {

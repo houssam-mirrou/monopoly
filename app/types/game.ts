@@ -79,6 +79,7 @@ export type VisualEventType =
   | 'RENT_PAID'
   | 'PLAYER_ARRESTED'
   | 'PLAYER_SENT_TO_JAIL'
+  | 'PLAYER_RELEASED_FROM_JAIL'
   | 'HOUSE_BUILT'
   | 'HOTEL_BUILT'
   | 'CARD_DRAWN'

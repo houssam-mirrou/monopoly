@@ -21,7 +21,8 @@ function getAnimationOptions(): AnimationPlaybackOptions {
     movementAnimations: settings.movementAnimations,
     specialEventAnimations: settings.specialEventAnimations,
     skipCinematics: settings.skipCinematics,
-    reducedMotion: settings.reducedMotion,
+    reducedMotion: settings.reducedMotion ||
+      (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
   }
 }
 
@@ -103,14 +104,14 @@ export const useGameStore = defineStore('game', {
       return true
     },
 
-    syncAuthoritativeState(incoming: GameState) {
+    syncAuthoritativeState(incoming: GameState, reconnect = false) {
       if (!shouldAcceptRemoteState(this.state, incoming)) return
-      const isInitialSync = this.state === null
+      const isInitialSync = this.state?.gameId !== incoming.gameId
       const prevPhase = this.state?.phase
       const prevPlayerIdx = this.state?.currentPlayerIndex
       this.state = incoming
 
-      if (isInitialSync) {
+      if (isInitialSync || reconnect) {
         animationManager.reset()
         animationManager.seedInitialState(incoming)
       } else {
@@ -174,8 +175,7 @@ export const useGameStore = defineStore('game', {
     },
 
     playFeedbackSfx(type: GameAction['payload']['type'], prev: GameState, next: GameState) {
-      if (type === 'ROLL_DICE' || type === 'JAIL_ROLL') audioService.playSfx('dice')
-      else if (type === 'BUY_PROPERTY' || type === 'BUILD_HOUSE') audioService.playSfx('buy')
+      if (type === 'BUY_PROPERTY' || type === 'BUILD_HOUSE') audioService.playSfx('buy')
       else if (type === 'MORTGAGE_PROPERTY' || type === 'PAY_DEBT') audioService.playSfx('coin')
       else if (type === 'ACKNOWLEDGE_CARD') audioService.playSfx('card')
       else if (type === 'END_TURN' && next.currentPlayerIndex !== prev.currentPlayerIndex) {

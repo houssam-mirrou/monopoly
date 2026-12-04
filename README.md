@@ -1,4 +1,4 @@
-# Monopoly: Empire City
+# Monopoly: Maghrib
 
 A complete, client-side **Nuxt 4** multiplayer & AI Monopoly-inspired board game featuring a shared **Three.js 3D board stage**, **12 stylized characters & 12 interactive 3D GLB game pieces**, up to **8 players**, live auctions, trading, procedural multi-track Howler audio, and **zero-backend PeerJS WebRTC online multiplayer**.
 
@@ -14,7 +14,7 @@ A complete, client-side **Nuxt 4** multiplayer & AI Monopoly-inspired board game
 - **Rich 3D Events & Police Jail Sequences**: Step-by-step per-tile hopping, mathematically accurate 3D dice face alignment, rising 3D houses/hotels, and animated Police Officer + Police Cruiser arrest escorts.
 - **Comprehensive Settings & Accessibility**: Audio channel sliders + instant global Mute All, Graphics presets (`Low` / `Medium` / `High`), Animation Speed (`0.5x`–`2x`), Reduced Motion, Interactive Gameplay Hints (`?`), High-Contrast & Colorblind Badges.
 - **Full 40-Space Ruleset**:
-  - Street color groups, Railroads, Utilities, GO, Empire Jail, Free Parking, Go To Jail, Taxes, Chance, and Community Chest.
+  - Moroccan land groups, train stations and utilities, plus Depart, L7ebs, Parking fabor, Sir l7ebs, Dariba, Zher and Sando9 lmfaja2at.
   - Monopoly 2× base rent, even-building houses & hotels with finite bank inventory (`32` houses / `12` hotels), mortgages/unmortgages, live auctions, player-to-player trading, debt resolution, and bankruptcy.
 - **100% Client-Side Static Deployment**: Built with `ssr: false` (`npm run generate`) for static hosting on Vercel.
 

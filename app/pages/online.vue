@@ -98,7 +98,7 @@ async function handleReconnect() {
 </script>
 
 <template>
-  <div class="min-h-screen w-full flex flex-col justify-between bg-gradient-to-br from-dark-surface-container-lowest via-deep-navy to-dark-surface-container-low px-4 sm:px-gutter-xl py-gutter-lg gap-6">
+  <div class="min-h-screen w-full flex flex-col justify-between moroccan-stage px-4 sm:px-gutter-xl py-gutter-lg gap-6">
     <!-- Top Bar -->
     <header class="flex items-center justify-between gap-4 max-w-6xl w-full mx-auto">
       <div class="flex items-center gap-3">

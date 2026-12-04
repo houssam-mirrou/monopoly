@@ -2,7 +2,7 @@ import { formatDH, formatSignedDH } from '~/utils/currency'
 
 export const DARIJA = {
   brand: {
-    gameTitle: 'MONOPOLY: EMPIRE CITY',
+    gameTitle: 'MONOPOLY: MAGHRIB',
     tagline: 'Bni lmdina dyalek f l-Maghrib!',
     editionBadge: 'EDITION MAGHRIB · ARABIZI',
     heroSubtitle:
@@ -38,7 +38,7 @@ export const DARIJA = {
   },
 
   welcomeModal: {
-    badge: 'MONOPOLY: EMPIRE CITY',
+    badge: 'MONOPOLY: MAGHRIB',
     conciergeLabel: 'L-Mo7afid dyal lmdina',
     title: 'Mer7ba bik!',
     subtitle: 'Khtar smiytek bach tbda l-imbratoriya dyalek.',

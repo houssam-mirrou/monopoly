@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { BOARD_SPACES, COLOR_GROUP_META } from '~/data/board'
+import PropertyDeed from '~/components/properties/PropertyDeed.vue'
 import { DARIJA } from '~/data/i18n'
 import {
-  calculateRent,
   canBuildHouseOnSpace,
   canMortgageProperty,
   canSellHouseOnSpace,
@@ -167,41 +167,12 @@ const netWorth = computed(() => calculatePlayerNetWorth(props.gameState, props.p
                   : 'bg-cream-white text-light-on-surface border border-light-outline-variant'
               "
             >
-              <div
-                class="rounded-md px-3 py-1.5 flex items-center justify-between"
-                :class="
-                  prop.mortgaged
-                    ? 'bg-dark-surface-container-lowest text-cream-white'
-                    : BOARD_SPACES[prop.spaceId]?.colorGroup
-                      ? `${COLOR_GROUP_META[BOARD_SPACES[prop.spaceId]!.colorGroup!].bgClass} ${COLOR_GROUP_META[BOARD_SPACES[prop.spaceId]!.colorGroup!].textClass}`
-                      : 'bg-deep-navy text-cream-white'
-                "
-              >
-                <h4 class="font-headline text-title-lg truncate">
-                  {{ BOARD_SPACES[prop.spaceId]?.name }}
-                </h4>
-                <span
-                  v-if="prop.mortgaged"
-                  class="px-2 py-0.5 rounded-full bg-light-error text-light-on-error font-label text-label-sm"
-                >
-                  {{ DARIJA.gameplay.mortgagedTag }}
-                </span>
-                <span v-else class="font-mono text-mono-md tabular-nums">
-                  {{ formatDH(BOARD_SPACES[prop.spaceId]?.price ?? 0) }}
-                </span>
-              </div>
-
-              <div class="flex items-center justify-between text-body-md">
-                <span :class="prop.mortgaged ? 'text-dark-on-surface-variant' : 'text-light-on-surface-variant'">
-                  <template v-if="prop.mortgaged">Ma kaynch kra daba</template>
-                  <template v-else>
-                    {{ DARIJA.gameplay.rent }}: <strong class="font-mono text-light-on-surface">{{ formatDH(calculateRent(gameState, prop.spaceId, 7)) }}</strong>
-                  </template>
-                </span>
-                <span v-if="!prop.mortgaged && BOARD_SPACES[prop.spaceId]?.type === 'property'" class="font-label text-label-sm text-light-primary">
-                  {{ prop.hasHotel ? '1 Hotel' : DARIJA.gameplay.housesCount(prop.houses) }}
-                </span>
-              </div>
+              <PropertyDeed
+                :space="BOARD_SPACES[prop.spaceId]!"
+                :game-state="gameState"
+                class="overflow-hidden rounded-md border border-light-outline-variant"
+                compact
+              />
 
               <div v-if="canManage" class="flex flex-col gap-1.5 pt-1">
                 <div class="grid grid-cols-2 gap-2">

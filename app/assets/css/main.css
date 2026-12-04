@@ -54,7 +54,6 @@
 
 .board-3d {
   transform: rotateX(12deg);
-  transform-style: preserve-3d;
   box-shadow: 0 28px 50px -12px rgba(0, 0, 0, 0.75), 0 10px 0 0 #785A00;
 }
 
@@ -104,4 +103,33 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #f5c451;
+}
+
+/* Faint interlocking tilework stays behind the controls and game panels. */
+.moroccan-stage {
+  background-color: #131833;
+  background-image:
+    radial-gradient(ellipse at 50% 30%, #18234a 5%, transparent 72%),
+    repeating-linear-gradient(45deg, transparent 0 16px, #d1a56315 16px 17px, transparent 17px 32px),
+    repeating-linear-gradient(-45deg, transparent 0 16px, #d1a56315 16px 17px, transparent 17px 32px),
+    linear-gradient(135deg, #0c1129, #172646);
+}
+
+.deck-chance {
+  --deck-ink: #182755;
+  --deck-color: #234195;
+  --deck-brass: #f4ca7e;
+}
+
+.deck-chest {
+  --deck-ink: #102f27;
+  --deck-color: #17624c;
+  --deck-brass: #e9bd68;
+}
+
+.deck-surface {
+  background-color: var(--deck-ink);
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 12px, #f8dc9630 12px 13px, transparent 13px 24px),
+    linear-gradient(125deg, var(--deck-color), var(--deck-ink));
 }

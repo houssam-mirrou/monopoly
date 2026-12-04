@@ -12,14 +12,14 @@ export class AnimationQueue {
     }
   }
 
-  public enqueue(events: VisualGameEvent[] | undefined): number {
-    if (!events || events.length === 0) return 0
-    let added = 0
+  public enqueue(events: VisualGameEvent[] | undefined): VisualGameEvent[] {
+    if (!events || events.length === 0) return []
+    const added: VisualGameEvent[] = []
     for (const ev of events) {
       if (!this.seenIds.has(ev.eventId)) {
         this.seenIds.add(ev.eventId)
         this.queue.push(ev)
-        added++
+        added.push(ev)
       }
     }
     if (this.seenIds.size > this.maxSeenHistory) {
@@ -27,6 +27,10 @@ export class AnimationQueue {
       this.seenIds = new Set(keep)
     }
     return added
+  }
+
+  public peekAll(): readonly VisualGameEvent[] {
+    return this.queue
   }
 
   public shift(): VisualGameEvent | undefined {

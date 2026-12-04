@@ -147,9 +147,15 @@ export class DiceRenderer {
   private targetQ2 = getDiceQuaternionForValue(1, 0.24)
   private startQ1 = new THREE.Quaternion()
   private startQ2 = new THREE.Quaternion()
-  private spinSpeed1 = new THREE.Vector3(10, 8, 12)
-  private spinSpeed2 = new THREE.Vector3(-11, 9, 8)
+  private spinAxis1 = new THREE.Vector3(1, 0.45, 0.85).normalize()
+  private spinAxis2 = new THREE.Vector3(-0.9, 0.5, 0.95).normalize()
+  private tmpBaseQ = new THREE.Quaternion()
+  private tmpSpinQ = new THREE.Quaternion()
+  private tmpMicroQ = new THREE.Quaternion()
+  private microAxis = new THREE.Vector3(1, 0, 0)
   private onBounce?: () => void
+  private renderEnabled = true
+  private hasDice = false
   private bouncedOnce = false
 
   constructor(scene: THREE.Scene) {
@@ -171,12 +177,14 @@ export class DiceRenderer {
     this.die1 = new THREE.Mesh(this.sharedGeo, this.dieMaterials)
     this.die1.castShadow = true
     this.die1.receiveShadow = true
+    this.die1.renderOrder = 4
     this.die1.position.copy(this.restPos1)
     this.die1.quaternion.copy(this.targetQ1)
 
     this.die2 = new THREE.Mesh(this.sharedGeo, this.dieMaterials)
     this.die2.castShadow = true
     this.die2.receiveShadow = true
+    this.die2.renderOrder = 4
     this.die2.position.copy(this.restPos2)
     this.die2.quaternion.copy(this.targetQ2)
 
@@ -185,9 +193,23 @@ export class DiceRenderer {
     scene.add(this.group)
   }
 
-  public setDiceInstant(v1: DieValue, v2: DieValue): void {
-    this.group.visible = true
+  public setRenderEnabled(enabled: boolean): void {
+    this.renderEnabled = enabled
+    this.group.visible = enabled && this.hasDice
+  }
+
+  public clearDice(): void {
+    this.hasDice = false
     this.animActive = false
+    this.onBounce = undefined
+    this.group.visible = false
+  }
+
+  public setDiceInstant(v1: DieValue, v2: DieValue): void {
+    this.hasDice = true
+    this.group.visible = this.renderEnabled
+    this.animActive = false
+    this.onBounce = undefined
     this.targetQ1 = getDiceQuaternionForValue(v1, -0.18)
     this.targetQ2 = getDiceQuaternionForValue(v2, 0.22)
     this.die1.position.copy(this.restPos1)
@@ -202,25 +224,26 @@ export class DiceRenderer {
     durationSec: number,
     onBounce?: () => void,
   ): void {
-    this.group.visible = true
+    this.hasDice = true
+    this.group.visible = this.renderEnabled
     this.animActive = true
     this.animElapsed = 0
     this.animDuration = Math.max(0.15, durationSec)
     this.bouncedOnce = false
     this.onBounce = onBounce
 
-    this.startPos1.set(-1.35, 0.4, 1.95)
-    this.startPos2.set(1.35, 0.4, 1.25)
+    this.startPos1.set(-1.18, 0.36, 1.88)
+    this.startPos2.set(1.18, 0.36, 1.32)
     this.startQ1.copy(this.die1.quaternion)
     this.startQ2.copy(this.die2.quaternion)
 
-    const yaw1 = (v1 % 3 === 0 ? -0.22 : 0.16)
-    const yaw2 = (v2 % 2 === 0 ? 0.28 : -0.14)
+    const yaw1 = v1 % 3 === 0 ? -0.22 : 0.16
+    const yaw2 = v2 % 2 === 0 ? 0.28 : -0.14
     this.targetQ1 = getDiceQuaternionForValue(v1, yaw1)
     this.targetQ2 = getDiceQuaternionForValue(v2, yaw2)
 
-    this.spinSpeed1.set(14 + v1 * 1.1, 11 + v2, 13)
-    this.spinSpeed2.set(-15 - v2 * 0.9, 12 + v1, -11)
+    this.spinAxis1.set(0.85 + v1 * 0.08, 0.4, 0.72).normalize()
+    this.spinAxis2.set(-0.78, 0.45 + v2 * 0.06, 0.88).normalize()
   }
 
   public update(dt: number): boolean {
@@ -229,38 +252,45 @@ export class DiceRenderer {
     this.animElapsed += dt
     const t = Math.min(1, this.animElapsed / this.animDuration)
 
-    // Two parabolic bounces before settling cleanly
+    // Two crisp, realistic damped table hops then clean rest before t=1
     const bounceHeight =
-      t < 0.55
-        ? Math.sin((t / 0.55) * Math.PI) * 1.45
-        : t < 0.85
-          ? Math.sin(((t - 0.55) / 0.3) * Math.PI) * 0.45
+      t < 0.54
+        ? Math.sin((t / 0.54) * Math.PI) * 0.68
+        : t < 0.80
+          ? Math.sin(((t - 0.54) / 0.26) * Math.PI) * 0.18
           : 0
 
-    if (!this.bouncedOnce && t >= 0.55) {
+    if (!this.bouncedOnce && t >= 0.54) {
       this.bouncedOnce = true
       this.onBounce?.()
     }
 
-    const easePos = 1 - Math.pow(1 - t, 3)
+    const easePos = 1 - Math.pow(1 - Math.min(1, t / 0.82), 2.8)
     this.die1.position.lerpVectors(this.startPos1, this.restPos1, easePos)
     this.die2.position.lerpVectors(this.startPos2, this.restPos2, easePos)
     this.die1.position.y = 0.25 + bounceHeight
     this.die2.position.y = 0.25 + bounceHeight * 0.92
 
-    if (t < 0.72) {
-      this.die1.rotation.x += this.spinSpeed1.x * dt
-      this.die1.rotation.y += this.spinSpeed1.y * dt
-      this.die1.rotation.z += this.spinSpeed1.z * dt
+    // Pure quaternion interpolation + 2 full smooth decelerating revolutions (4*PI -> 0 mod 2PI)
+    const orientP = Math.min(1, t / 0.84)
+    const orientEase = 1 - Math.pow(1 - orientP, 2.6)
+    const totalTumble = Math.PI * 4
 
-      this.die2.rotation.x += this.spinSpeed2.x * dt
-      this.die2.rotation.y += this.spinSpeed2.y * dt
-      this.die2.rotation.z += this.spinSpeed2.z * dt
-    } else {
-      const settleT = (t - 0.72) / 0.28
-      const smooth = settleT * settleT * (3 - 2 * settleT)
-      this.die1.quaternion.slerp(this.targetQ1, Math.min(1, smooth * 0.6 + 0.15))
-      this.die2.quaternion.slerp(this.targetQ2, Math.min(1, smooth * 0.6 + 0.15))
+    this.tmpBaseQ.slerpQuaternions(this.startQ1, this.targetQ1, orientEase)
+    this.tmpSpinQ.setFromAxisAngle(this.spinAxis1, totalTumble * (1 - orientEase))
+    this.die1.quaternion.copy(this.tmpBaseQ).multiply(this.tmpSpinQ)
+
+    this.tmpBaseQ.slerpQuaternions(this.startQ2, this.targetQ2, orientEase)
+    this.tmpSpinQ.setFromAxisAngle(this.spinAxis2, totalTumble * (1 - orientEase))
+    this.die2.quaternion.copy(this.tmpBaseQ).multiply(this.tmpSpinQ)
+
+    // Subtle cushioned table wobble after second touch before flat rest
+    if (t >= 0.80 && t < 1) {
+      const rock = ((t - 0.80) / 0.20)
+      const rockAngle = Math.sin(rock * Math.PI * 2) * 0.035 * (1 - rock)
+      this.tmpMicroQ.setFromAxisAngle(this.microAxis, rockAngle)
+      this.die1.quaternion.multiply(this.tmpMicroQ)
+      this.die2.quaternion.multiply(this.tmpMicroQ)
     }
 
     if (t >= 1) {

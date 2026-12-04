@@ -12,7 +12,7 @@ import { ZoomIn, ZoomOut, RotateCcw, Box, FastForward, ShieldAlert, Footprints }
 
 const props = defineProps<{
   gameState: GameState
-  selectedSpaceId: number
+  selectedSpaceId: number | null
 }>()
 
 const emit = defineEmits<{
@@ -45,9 +45,13 @@ const currentPlayerId = computed(
   () => props.gameState.players[props.gameState.currentPlayerIndex]?.id,
 )
 
-const activePlayerPos = computed(
-  () => props.gameState.players[props.gameState.currentPlayerIndex]?.position ?? -1,
-)
+const activePlayerPos = computed(() => {
+  const pid = currentPlayerId.value
+  if (pid && animationPresentation.visualPositions[pid]) {
+    return animationPresentation.visualPositions[pid]!.position
+  }
+  return props.gameState.players[props.gameState.currentPlayerIndex]?.position ?? -1
+})
 
 const movingPlayer = computed(() =>
   animationPresentation.movingPlayerId
@@ -56,6 +60,7 @@ const movingPlayer = computed(() =>
 )
 
 const use3DTokens = computed(() => webglSupported.value && settings.tokens3DEnabled)
+const use3DBuildings = computed(() => webglSupported.value && settings.board3DEnabled)
 const use3DBoard = computed(
   () => webglSupported.value && (settings.board3DEnabled || settings.tokens3DEnabled),
 )
@@ -68,6 +73,10 @@ function playersOnSpace(spaceId: number): PlayerState[] {
       animationPresentation.movingDisplaySpaceId !== null
     ) {
       return animationPresentation.movingDisplaySpaceId === spaceId
+    }
+    const visual = animationPresentation.visualPositions[p.id]
+    if (visual) {
+      return visual.position === spaceId
     }
     return p.position === spaceId
   })
@@ -134,13 +143,6 @@ onMounted(() => {
     webglSupported.value = true
     syncSceneOptions()
     animationManager.attachScene(boardScene)
-    boardScene.syncState(props.gameState)
-    if (props.gameState.lastDice) {
-      boardScene.diceRenderer.setDiceInstant(
-        props.gameState.lastDice.die1 as 1 | 2 | 3 | 4 | 5 | 6,
-        props.gameState.lastDice.die2 as 1 | 2 | 3 | 4 | 5 | 6,
-      )
-    }
   } catch {
     webglSupported.value = false
     boardScene = null
@@ -148,13 +150,8 @@ onMounted(() => {
   }
 })
 
-watch(
-  () => props.gameState,
-  (nextState) => {
-    boardScene?.syncState(nextState)
-  },
-  { deep: false },
-)
+// Authoritative state is never pushed straight to TokenRenderer here;
+// CentralizedAnimationManager drives visual token & building updates sequentially.
 
 watch(
   () => [
@@ -181,20 +178,20 @@ onUnmounted(() => {
 
 <template>
   <div
-    class="relative w-full flex flex-col items-center justify-center select-none"
+    class="relative w-full h-full flex items-center justify-center select-none"
     :data-render-mode="use3DBoard ? '3d' : '2d-fallback'"
   >
-    <!-- Live Step-by-Step / Police Event HUD Bar + Camera Controls -->
-    <div class="w-full max-w-[min(680px,calc(100vw-16px))] flex items-center justify-between gap-2 mb-1.5 z-30">
-      <div class="flex items-center gap-2 min-w-0">
+    <!-- Floating Live Step-by-Step / Police Event HUD Bar + Camera Controls (zero layout height cost) -->
+    <div class="pointer-events-none absolute top-1.5 inset-x-2 z-30 flex items-center justify-between gap-2">
+      <div class="pointer-events-auto flex items-center gap-2 min-w-0">
         <div
           v-if="animationPresentation.policeAlert?.active"
           data-testid="police-alert-banner"
-          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-error text-white border border-cream-white shadow-lg animate-pulse"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-error/95 text-white border border-cream-white shadow-lg"
         >
           <ShieldAlert class="w-3.5 h-3.5 shrink-0" />
           <span class="font-label text-label-sm truncate">
-            BOLISSI! {{ animationPresentation.policeAlert.playerName }} mcha l7ebs!
+            Bolissi chedk! {{ animationPresentation.policeAlert.playerName }} mcha l7ebs.
           </span>
         </div>
 
@@ -216,48 +213,48 @@ onUnmounted(() => {
           v-if="animationPresentation.isAnimating"
           type="button"
           data-testid="skip-animation-btn"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-dark-surface-container-high border border-dark-outline-variant text-[11px] font-label text-golden-yellow hover:bg-dark-surface-bright"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-dark-surface-container-high/95 border border-dark-outline-variant text-[11px] font-label text-golden-yellow hover:bg-dark-surface-bright shadow-lg"
           @click="animationManager.skipAll()"
         >
           <FastForward class="w-3 h-3" /> {{ DARIJA.gameplay.pass }}
         </button>
       </div>
 
-      <!-- Camera Controls Bar -->
-      <div class="flex items-center gap-1 bg-dark-surface-container/90 backdrop-blur-md border border-dark-outline-variant rounded-full p-1 shadow-lg shrink-0 ml-auto">
+      <!-- Camera Controls Pill -->
+      <div class="pointer-events-auto flex items-center gap-0.5 bg-dark-surface-container/85 backdrop-blur-md border border-dark-outline-variant/80 rounded-full p-0.5 shadow-lg shrink-0 ml-auto">
         <button
           type="button"
           title="Zid f zoom"
           aria-label="Zid f zoom"
-          class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright"
+          class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright transition-colors"
           @click="adjustZoom(0.15)"
         >
-          <ZoomIn class="w-4 h-4" />
+          <ZoomIn class="w-3.5 h-3.5" />
         </button>
         <button
           type="button"
           title="N9ess zoom"
           aria-label="N9ess zoom"
-          class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright"
+          class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright transition-colors"
           @click="adjustZoom(-0.15)"
         >
-          <ZoomOut class="w-4 h-4" />
+          <ZoomOut class="w-3.5 h-3.5" />
         </button>
         <button
           type="button"
           title="Beddel camera 3D"
           aria-label="Beddel camera 3D"
           class="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
-          :class="tilt3D ? 'text-golden-yellow bg-dark-surface-bright' : 'text-cream-white'"
+          :class="tilt3D ? 'text-golden-yellow bg-dark-surface-bright' : 'text-cream-white hover:text-golden-yellow'"
           @click="tilt3D = !tilt3D"
         >
-          <Box class="w-4 h-4" />
+          <Box class="w-3.5 h-3.5" />
         </button>
         <button
           type="button"
           title="Rejje3 camera"
           aria-label="Rejje3 camera"
-          class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright"
+          class="w-7 h-7 rounded-full flex items-center justify-center text-cream-white hover:text-golden-yellow hover:bg-dark-surface-bright transition-colors"
           @click="resetCamera"
         >
           <RotateCcw class="w-3.5 h-3.5" />
@@ -266,19 +263,22 @@ onUnmounted(() => {
     </div>
 
     <div
-      class="board-stage w-full flex items-center justify-center overflow-hidden py-1"
+      class="board-stage w-full h-full flex items-center justify-center overflow-hidden p-1 sm:p-1.5"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointerleave="onPointerUp"
     >
       <div
+        data-testid="board-square"
         :style="{
           transform: `translate3d(${panX}px, ${panY}px, 0) scale(${zoom}) ${tilt3D ? 'rotateX(10deg)' : ''}`,
         }"
         :class="[
-          'relative w-full max-w-[min(680px,calc(100vw-16px))] lg:max-w-[min(680px,calc(100vh-195px))] aspect-square rounded-xl bg-dark-surface-container-low p-1.5 sm:p-2 border-4 border-golden-yellow transition-transform duration-200',
-          tilt3D ? 'board-3d' : 'board-flat',
+          'relative aspect-square rounded-xl bg-dark-surface-container-low p-1 sm:p-1.5 border-[3px] border-golden-yellow transition-transform duration-200',
+          tilt3D
+            ? 'w-[min(94%,calc(94dvh-120px))] lg:w-[min(94%,calc(94dvh-18px))] board-3d'
+            : 'w-[min(100%,calc(100dvh-132px))] lg:w-[min(100%,calc(100dvh-20px))] board-flat',
         ]"
       >
         <div
@@ -291,17 +291,17 @@ onUnmounted(() => {
             class="relative bg-dark-surface-container-low overflow-hidden flex flex-col items-center justify-between p-3 sm:p-5 border-2 border-golden-yellow/40"
           >
             <img
-              src="/images/city_isometric_center.jpg"
-              alt="Miniature isometric Empire City"
+              src="/images/medina/medina.webp"
+              alt="Medina dyal l3ba"
               class="absolute inset-0 w-full h-full object-cover"
             />
             <div class="absolute inset-0 bg-gradient-to-t from-deep-navy/85 via-deep-navy/15 to-deep-navy/60" />
 
             <!-- Chance Deck Stack -->
-            <div class="relative z-10 self-start -rotate-12 deck-stack rounded-lg bg-light-error border-2 border-cream-white p-1.5 sm:p-2 flex items-center gap-1.5">
+            <div class="relative z-10 self-start -rotate-12 deck-stack rounded-lg deck-chance deck-surface border-2 border-golden-yellow p-1.5 sm:p-2 flex items-center gap-1.5">
               <img
-                src="/images/icon_chance.jpg"
-                alt="Chance"
+                :src="BOARD_SPACES[7]?.image"
+                alt=""
                 class="w-6 h-6 sm:w-8 sm:h-8 rounded-md object-cover border border-cream-white/70 shrink-0"
               />
               <div class="hidden sm:block">
@@ -314,7 +314,7 @@ onUnmounted(() => {
             <div class="relative z-10 flex flex-col items-center gap-1.5">
               <div class="px-4 sm:px-6 py-1.5 sm:py-2 rounded-full bg-deep-navy/90 backdrop-blur-md border-2 border-golden-yellow shadow-2xl text-center">
                 <span class="font-headline text-title-lg sm:text-headline-md text-golden-yellow tracking-wider block leading-none">
-                  EMPIRE CITY
+                  MAGHRIB
                 </span>
                 <span class="font-label text-[9px] sm:text-label-sm text-cream-white">
                   {{ gameState.mode === 'online' ? 'L3EB ONLINE' : gameState.mode === 'solo' ? 'DEDD BOTAT' : 'M3A S7ABEK' }}
@@ -330,9 +330,9 @@ onUnmounted(() => {
             </div>
 
             <!-- Community Chest Deck Stack -->
-            <div class="relative z-10 self-end -rotate-12 deck-stack rounded-lg bg-light-tertiary border-2 border-cream-white p-1.5 sm:p-2 flex items-center gap-1.5">
+            <div class="relative z-10 self-end -rotate-12 deck-stack rounded-lg deck-chest deck-surface border-2 border-golden-yellow p-1.5 sm:p-2 flex items-center gap-1.5">
               <img
-                src="/images/icon_chest.jpg"
+                :src="BOARD_SPACES[2]?.image"
                 alt="Sando9 lmfaja2at"
                 class="w-6 h-6 sm:w-8 sm:h-8 rounded-md object-cover border border-cream-white/70 shrink-0"
               />
@@ -355,6 +355,7 @@ onUnmounted(() => {
             :is-active-player-here="activePlayerPos === space.id"
             :is-highlighted="animationPresentation.highlightedSpaceId === space.id"
             :hide2-d-tokens="use3DTokens"
+            :hide2-d-buildings="use3DBuildings"
             :col="getGridPos(space.id).col"
             :row="getGridPos(space.id).row"
             :side="getGridPos(space.id).side"

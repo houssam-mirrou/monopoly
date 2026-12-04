@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import gsap from 'gsap'
+import { BOARD_SPACES } from '~/data/board'
 import { DARIJA } from '~/data/i18n'
 import { MAX_USERNAME_LENGTH, validatePlayerName } from '~/networking/validation'
 import { audioService } from '~/services/audio.service'
@@ -62,32 +63,29 @@ function handleSubmit() {
   >
     <article
       ref="cardRef"
-      class="w-full max-w-2xl rounded-2xl bg-dark-surface-container/95 border-2 border-golden-yellow p-6 sm:p-8 shadow-2xl flex flex-col gap-6"
+      class="moroccan-stage w-full max-w-2xl rounded-2xl bg-dark-surface-container/95 border-2 border-golden-yellow p-6 sm:p-8 shadow-2xl flex flex-col gap-6"
     >
       <!-- Top Crest Logo -->
       <header class="flex items-center justify-center">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dark-surface-container-high border border-golden-yellow/70 shadow-lg">
           <Crown class="w-4 h-4 text-golden-yellow" />
           <span class="font-headline text-title-md text-golden-yellow tracking-wider">
-            MONOPOLY: EMPIRE CITY
+            MONOPOLY: MAGHRIB
           </span>
           <Sparkles class="w-3.5 h-3.5 text-dark-primary" />
         </div>
       </header>
 
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
-        <!-- Welcoming Guide Portrait -->
+        <!-- Medina entrance illustration -->
         <div class="sm:col-span-5 flex flex-col items-center">
           <div class="relative w-40 h-40 sm:w-full sm:h-auto sm:aspect-square max-w-[220px] rounded-xl overflow-hidden border-2 border-golden-yellow shadow-2xl bg-dark-surface-container-lowest">
             <img
-              src="/images/char_businessman.jpg"
-              alt="Welcome Guide"
+              :src="BOARD_SPACES[0]?.image"
+              alt=""
               class="w-full h-full object-cover object-top"
             />
             <div class="absolute inset-0 bg-gradient-to-t from-deep-navy/80 via-transparent to-transparent" />
-            <span class="absolute bottom-2 left-2.5 right-2.5 text-center px-2 py-0.5 rounded-full bg-deep-navy/90 border border-golden-yellow/60 font-label text-[11px] text-golden-yellow">
-              {{ DARIJA.welcomeModal.conciergeLabel }}
-            </span>
           </div>
         </div>
 

@@ -1,6 +1,8 @@
-# Monopoly: Empire City — Design System & Stitch Screen Mapping
+# Monopoly: Maghrib — Design System & Stitch Screen Mapping
 
 > Extracted from Google Stitch project **`Monopoly: Empire City Web Game`** (`projects/1917388785488163731`) and design system asset **`assets/canvas_node_node_8609318446981491964`**.
+
+Sections 1–8 document the original Stitch references. Section 9 documents the active Moroccan refresh.
 
 ---
 
@@ -176,3 +178,27 @@ Generated four localized desktop design references in the active Stitch project 
 ### 8.2 Voice, Typography & Currency Rules
 - **Script & Direction**: Natural Moroccan Darija written exclusively in Latin characters + Arabizi numbers (`3` = ع, `7` = ح, `9` = ق, `5/kh` = خ, `2` = ء, `gh` = غ, `ch` = ش). **Strictly Left-to-Right (`dir="ltr"`)** with zero Arabic-script glyphs in built-in copy.
 - **Currency Formatting**: All amounts display in Moroccan Dirhams (`DH`) via `formatDH()` using space grouping: `200 DH`, `1 500 DH`, `12 000 DH`, `+500 DH`, `-150 DH`. Dollar (`$`) and `USD` labels are completely removed.
+
+## 9. Monopoly Maghrib visual refresh
+
+The shared Tailwind palette brings dark Majorelle blue, brass, cream, terracotta, and emerald to the menus, lobby, game shell, trade and chat surfaces, settings, notifications, and victory presentation. Menu, onboarding and gameplay backgrounds use faint geometric tilework. The game board keeps its full-height stage and compact information rail, and the existing land, railway and player colors carry through the theme.
+
+`app/data/board.ts` is the image registry for board tiles and sidebar cards. Special tile art lives in `public/images/medina/` as individual 360px WebP dioramas. Repeated Chance and Chest spaces share their respective deck art. The income tax and luxury tax each have a dedicated illustration. The local `medina.webp` is used by the menu, setup and board center.
+
+The Stitch project returned 12 original designs, with HTML exports available through `download_file`. The historical screenshots used for review were rendered from that HTML because Stitch returned empty screenshot fields. The four Darija screen IDs in section 8.1 returned 404 during the refresh. Stitch `generate_screen_from_text` returned new screen IDs for the 3×3 asset sheet, neighborhood hero, and style reference, but their screen and file resources also returned 404, including after retrying with Flash-Lite. The shipped dioramas and hero use the built-in ImageGen fallback. The Stitch-generated references were the sheet `78958ca86a1c440d9992046f9aa5a4d7`, hero `507a9f25fc804e7a9db76340687e2226`, desktop style reference `19cbbbc0478c4e989cb156c6be2179e2`, and Flash-Lite retry `af93b1e4b34044e0b84e97c693ce5eaf`. The asset sheet prompt specified equal cells, sand backdrops, an isometric miniature and the nine Moroccan tile subjects. The luxury-tax prompt specified a sandstone duty office, dirham coins and a gold bracelet. The hero prompt specified a square twilight medina with terracotta buildings, blue doors, palms, lanterns and the Atlas Mountains.
+
+## 10. Collectible decks and board miniatures
+
+The existing Stitch gameplay, property purchase, Chance & Community Chest, and jail designs informed this pass. Their exported HTML showed the original paired cards and the compact title-deed layout. The new Stitch generation returned desktop reference `36205843aa97466f910a6a6e0aa5ddbf` and illustration references `c22e370ad2de4c6da401402e93d607f3`, `6f9a24433486465db7710f76aa20d704`, and `49bab3c3223344b582f15964383d7f61`. Screen and file exports for those new IDs returned 404.
+
+The new local Zher and Sando9 card illustrations use built-in ImageGen. Zher's artwork pairs a sculpted brass question mark and astrolabe with Majorelle zellige. Sando9 pairs a cedar-and-brass chest and dirham coins with green riad tilework. Both use wide crops for a full-bleed reveal and the deck information panel, while the compact tiles retain their square illustrations. The reveal uses a brass frame, a cream effect area, and an action or waiting state. Tone remains visible in the card title treatment.
+
+The arrest pickup is authored in `scripts/generateModels.mjs`. Its white and blue body, red and green side stripe, two roof lamps and open load bed read from the overhead camera. Its origin faces +Z and its load bed is centered at local Z −0.36 with floor at Y 0.26. If the pickup dimensions change, update the boarding offsets in `policeAnimation.ts`. Houses and hotels use a consistent green gabled house and a larger red hotel with a brass cornice. District colors continue to identify ownership groups.
+
+## 11. Property collection and shared deeds
+
+The purchase, portfolio, auction, trading, and gameplay Stitch references were inspected using their original HTML exports. Four `generate_screen_from_text` requests covered the cities, districts, rail stations, and coastal or residential properties. Stitch reported completed illustration and deed references. It returned 404 for the new screen and file exports, so the replacement artwork was completed with built-in ImageGen.
+
+Sixteen individual WebPs were cropped from four separately prompted illustrations with four distinct dioramas each. The upgraded locations are Agdal, Ain Diab, Anfa, Bouskoura, Casablanca, Essaouira, Fes, Gare Casa, Gare Rabat, Gare Tanger, Hay Riad, Ifrane, Maarif, Palmeraie, Rabat, and Safi. The other twelve purchasable spaces retain their existing artwork. The dioramas are location-inspired renderings, with references including the [ONCF station names](https://www.oncf.ma/content/download/120129/2802244/file/Plan%20de%20transport%20Al%20Boraq%20CAN.pdf#page=1) and [Moroccan tourism office imagery for Safi](https://visitmorocco.com/fr/voyage/safi).
+
+`app/data/board.ts` maps each property to its local image. `PropertyDeed.vue` renders the common group color, contained artwork, owner, price, applicable rent, and building costs and status. The property sidebar and purchase dialog retain the rent breakdown. The deed uses the same board engine rent calculations as gameplay. Trade and portfolio embed the compact view and keep their own existing actions. The tile keeps the same illustration footprint and construction and token placement. It loads a local WebP preview from `public/images/properties/thumbnails/` while larger artwork is reserved for the deeds.

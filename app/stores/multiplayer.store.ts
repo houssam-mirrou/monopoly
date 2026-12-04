@@ -137,7 +137,7 @@ export const useMultiplayerStore = defineStore('multiplayer', {
           onReconnected: (lobby, state) => {
             lobbyStore.setOnlineLobby(lobby, lobbyStore.localPlayerId ?? profile.reconnectCredentials?.playerId ?? '', false)
             if (state) {
-              gameStore.syncAuthoritativeState(state)
+              gameStore.syncAuthoritativeState(state, true)
             }
             if (!settled) {
               settled = true
@@ -240,7 +240,7 @@ export const useMultiplayerStore = defineStore('multiplayer', {
           onReconnected: (lobby, state) => {
             lobbyStore.setOnlineLobby(lobby, creds.playerId, false)
             if (state) {
-              gameStore.syncAuthoritativeState(state)
+              gameStore.syncAuthoritativeState(state, true)
             }
             if (!settled) {
               settled = true

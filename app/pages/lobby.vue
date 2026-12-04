@@ -126,7 +126,7 @@ function handleLeaveRoom() {
 </script>
 
 <template>
-  <div class="min-h-screen w-full flex flex-col justify-between bg-gradient-to-br from-dark-surface-container-lowest via-deep-navy to-dark-surface-container-low px-4 sm:px-gutter-xl py-gutter-lg gap-5">
+  <div class="min-h-screen w-full flex flex-col justify-between moroccan-stage px-4 sm:px-gutter-xl py-gutter-lg gap-5">
     <!-- Empty / Expired Room Guard -->
     <div v-if="!room" class="m-auto max-w-md w-full rounded-xl bg-dark-surface-container border-2 border-dark-outline-variant p-8 text-center flex flex-col items-center gap-4 shadow-2xl">
       <h1 class="font-headline text-headline-lg text-golden-yellow">{{ DARIJA.multiplayer.roomUnavailable }}</h1>

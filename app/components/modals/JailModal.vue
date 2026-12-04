@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BOARD_SPACES } from '~/data/board'
 import { DARIJA } from '~/data/i18n'
 import type { PlayerState } from '~/types/game'
 import { formatDH } from '~/utils/currency'
@@ -23,8 +24,8 @@ const emit = defineEmits<{
       <header class="flex flex-col items-center gap-3">
         <div class="relative">
           <img
-            src="/images/icon_jail.jpg"
-            alt="Empire Jail"
+            :src="BOARD_SPACES[10]?.image"
+            alt="L7ebs"
             class="w-24 h-24 rounded-xl object-cover border-4 border-light-error shadow-xl"
           />
           <span class="absolute -bottom-2 -right-3 px-3 py-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm shadow-md">

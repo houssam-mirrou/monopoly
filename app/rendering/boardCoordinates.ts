@@ -5,6 +5,17 @@ export const SIDE_WEIGHT = 1.0
 export const BOARD_WORLD_SIZE = CORNER_WEIGHT * 2 + SIDE_WEIGHT * 9 // 11.7
 export const HALF_BOARD = BOARD_WORLD_SIZE / 2 // 5.85
 
+/**
+ * Logical 3D Y-plane separation so layers never z-fight or sink beneath board surfaces.
+ */
+export const BOARD_LAYER_Y = {
+  SHADOW_FLOOR: 0.001,
+  HIGHLIGHT_RING: 0.008,
+  BUILDINGS: 0.015,
+  TOKENS: 0.032,
+  DICE_BASE: 0.03,
+} as const
+
 export type BoardSide = 'bottom' | 'left' | 'top' | 'right'
 
 export interface SpaceGridPos {
@@ -20,19 +31,30 @@ export interface WorldPoint {
 }
 
 /**
- * Deterministic non-overlapping offsets for up to 8 tokens on the same space.
- * Pairwise distances are >= 0.22 world units to keep all 8 GLB tokens clearly separated.
+ * Deterministic 4x2 non-overlapping offsets inside each tile's dedicated outer token zone,
+ * keeping all 8 pieces clear of the inner construction strip, labels, and neighboring tiles.
  */
-export const EIGHT_TOKEN_OFFSETS: ReadonlyArray<{ x: number; z: number }> = [
-  { x: -0.24, z: -0.22 },
-  { x: 0.0, z: -0.24 },
-  { x: 0.24, z: -0.22 },
-  { x: -0.24, z: 0.02 },
-  { x: 0.24, z: 0.02 },
-  { x: -0.24, z: 0.24 },
-  { x: 0.0, z: 0.24 },
-  { x: 0.24, z: 0.24 },
+export const EIGHT_TOKEN_OFFSETS: ReadonlyArray<{ across: number; outward: number }> = [
+  { across: -0.28, outward: 0.02 },
+  { across: -0.095, outward: 0.02 },
+  { across: 0.095, outward: 0.02 },
+  { across: 0.28, outward: 0.02 },
+  { across: -0.28, outward: 0.34 },
+  { across: -0.095, outward: 0.34 },
+  { across: 0.095, outward: 0.34 },
+  { across: 0.28, outward: 0.34 },
 ]
+
+function localTileOffsetToWorld(
+  side: BoardSide,
+  across: number,
+  outward: number,
+): { dx: number; dz: number } {
+  if (side === 'bottom') return { dx: across, dz: outward }
+  if (side === 'top') return { dx: across, dz: -outward }
+  if (side === 'left') return { dx: -outward, dz: across }
+  return { dx: outward, dz: across }
+}
 
 export function getSpaceGridPosition(spaceId: number): SpaceGridPos {
   const id = ((spaceId % 40) + 40) % 40
@@ -65,61 +87,96 @@ export function getTokenSlotWorldPosition(
   inJail = false,
 ): WorldPoint {
   const center = getSpaceCenterWorld(spaceId)
-
-  if (totalOnTile <= 1) {
-    if (spaceId === 10 && inJail) {
-      return { x: center.x + 0.16, y: 0, z: center.z - 0.16 }
-    }
-    if (spaceId === 10 && !inJail) {
-      return { x: center.x - 0.28, y: 0, z: center.z + 0.28 }
-    }
-    return { x: center.x, y: 0, z: center.z }
-  }
-
-  let offset = { x: 0, z: 0 }
-  if (totalOnTile === 2) {
-    offset = indexInTile === 0 ? { x: -0.19, z: -0.1 } : { x: 0.19, z: 0.1 }
-  } else if (totalOnTile <= 4) {
-    const fourSlots = [
-      { x: -0.2, z: -0.18 },
-      { x: 0.2, z: -0.18 },
-      { x: -0.2, z: 0.18 },
-      { x: 0.2, z: 0.18 },
-    ]
-    offset = fourSlots[indexInTile % 4]!
-  } else {
-    offset = EIGHT_TOKEN_OFFSETS[indexInTile % EIGHT_TOKEN_OFFSETS.length]!
-  }
-
   const isCorner = spaceId % 10 === 0
+  const baseY = BOARD_LAYER_Y.TOKENS
+
   if (spaceId === 10 && inJail) {
-    return {
-      x: center.x + 0.16 + offset.x * 0.58,
-      y: 0,
-      z: center.z - 0.16 + offset.z * 0.58,
-    }
-  }
-  if (spaceId === 10 && !inJail) {
-    // Line up along the Just Visiting sidewalk (left & bottom L strip)
-    const visitingStrip = [
-      { x: -0.38, z: -0.22 },
-      { x: -0.38, z: 0.05 },
-      { x: -0.38, z: 0.34 },
-      { x: -0.14, z: 0.38 },
-      { x: 0.14, z: 0.38 },
-      { x: 0.38, z: 0.38 },
-      { x: -0.24, z: 0.2 },
-      { x: 0.02, z: 0.22 },
+    const jailSlots = [
+      { dx: 0.1, dz: -0.22 },
+      { dx: 0.34, dz: -0.22 },
+      { dx: 0.1, dz: 0.02 },
+      { dx: 0.34, dz: 0.02 },
+      { dx: 0.06, dz: -0.1 },
+      { dx: 0.38, dz: -0.1 },
+      { dx: 0.22, dz: -0.28 },
+      { dx: 0.22, dz: 0.08 },
     ]
-    const v = visitingStrip[indexInTile % visitingStrip.length]!
-    return { x: center.x + v.x, y: 0, z: center.z + v.z }
+    const slot = totalOnTile <= 1 ? { dx: 0.2, dz: -0.14 } : jailSlots[indexInTile % jailSlots.length]!
+    return { x: Number((center.x + slot.dx).toFixed(4)), y: baseY, z: Number((center.z + slot.dz).toFixed(4)) }
   }
 
-  const spreadScale = isCorner ? 1.15 : 0.92
+  if (spaceId === 10 && !inJail) {
+    const visitingStrip = [
+      { dx: -0.44, dz: -0.36 },
+      { dx: -0.44, dz: -0.06 },
+      { dx: -0.44, dz: 0.24 },
+      { dx: -0.42, dz: 0.44 },
+      { dx: -0.14, dz: 0.44 },
+      { dx: 0.14, dz: 0.44 },
+      { dx: 0.42, dz: 0.44 },
+      { dx: -0.2, dz: 0.24 },
+    ]
+    const v = totalOnTile <= 1 ? { dx: -0.34, dz: 0.34 } : visitingStrip[indexInTile % visitingStrip.length]!
+    return { x: Number((center.x + v.dx).toFixed(4)), y: baseY, z: Number((center.z + v.dz).toFixed(4)) }
+  }
+
+  if (isCorner) {
+    if (totalOnTile <= 1) {
+      return { x: center.x, y: baseY, z: center.z }
+    }
+    const cornerOffsets =
+      totalOnTile <= 4
+        ? [
+            { dx: -0.28, dz: -0.22 },
+            { dx: 0.28, dz: -0.22 },
+            { dx: -0.28, dz: 0.26 },
+            { dx: 0.28, dz: 0.26 },
+          ]
+        : [
+            { dx: -0.42, dz: -0.28 },
+            { dx: -0.14, dz: -0.28 },
+            { dx: 0.14, dz: -0.28 },
+            { dx: 0.42, dz: -0.28 },
+            { dx: -0.42, dz: 0.26 },
+            { dx: -0.14, dz: 0.26 },
+            { dx: 0.14, dz: 0.26 },
+            { dx: 0.42, dz: 0.26 },
+          ]
+    const c = cornerOffsets[indexInTile % cornerOffsets.length]!
+    return {
+      x: Number((center.x + c.dx).toFixed(4)),
+      y: baseY,
+      z: Number((center.z + c.dz).toFixed(4)),
+    }
+  }
+
+  // Non-corner property tile: dedicated outer token zone away from inner construction strip (-0.53)
+  let across = 0
+  let outward = 0.16
+  if (totalOnTile === 2) {
+    across = indexInTile === 0 ? -0.18 : 0.18
+    outward = 0.16
+  } else if (totalOnTile <= 4 && totalOnTile > 1) {
+    const fourSlots = [
+      { across: -0.19, outward: 0.02 },
+      { across: 0.19, outward: 0.02 },
+      { across: -0.19, outward: 0.33 },
+      { across: 0.19, outward: 0.33 },
+    ]
+    const s = fourSlots[indexInTile % 4]!
+    across = s.across
+    outward = s.outward
+  } else if (totalOnTile >= 5) {
+    const s = EIGHT_TOKEN_OFFSETS[indexInTile % EIGHT_TOKEN_OFFSETS.length]!
+    across = s.across
+    outward = s.outward
+  }
+
+  const { dx, dz } = localTileOffsetToWorld(center.side, across, outward)
   return {
-    x: Number((center.x + offset.x * spreadScale).toFixed(4)),
-    y: 0,
-    z: Number((center.z + offset.z * spreadScale).toFixed(4)),
+    x: Number((center.x + dx).toFixed(4)),
+    y: baseY,
+    z: Number((center.z + dz).toFixed(4)),
   }
 }
 
@@ -144,18 +201,15 @@ export function getHousePlotWorldPosition(
   isHotel: boolean,
 ): { x: number; y: number; z: number; rotationY: number } {
   const center = getSpaceCenterWorld(spaceId)
-  const slotSpread = isHotel ? 0 : (houseIndex - 1.5) * 0.2
+  const slotSpread = isHotel ? 0 : (houseIndex - 1.5) * 0.23
+  const { dx, dz } = localTileOffsetToWorld(center.side, slotSpread, -0.52)
+  const yawBySide: Record<BoardSide, number> = { bottom: 0, top: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 }
 
-  if (center.side === 'bottom') {
-    return { x: center.x + slotSpread, y: 0, z: center.z - 0.48, rotationY: 0 }
-  }
-  if (center.side === 'top') {
-    return { x: center.x + slotSpread, y: 0, z: center.z + 0.48, rotationY: Math.PI }
-  }
-  if (center.side === 'left') {
-    return { x: center.x + 0.48, y: 0, z: center.z + slotSpread, rotationY: Math.PI / 2 }
-  }
-  return { x: center.x - 0.48, y: 0, z: center.z + slotSpread, rotationY: -Math.PI / 2 }
+  return { x: center.x + dx, y: BOARD_LAYER_Y.BUILDINGS, z: center.z + dz, rotationY: yawBySide[center.side] }
+}
+
+export function getBuildingModelPath(isHotel: boolean): string {
+  return isHotel ? '/models/buildings/hotel.glb' : '/models/buildings/house.glb'
 }
 
 export function getSpaceLabel(spaceId: number): string {

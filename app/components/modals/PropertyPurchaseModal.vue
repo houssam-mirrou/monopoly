@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { BOARD_SPACES, COLOR_GROUP_META } from '~/data/board'
+import { BOARD_SPACES } from '~/data/board'
 import { CHARACTERS } from '~/data/characters'
 import { DARIJA } from '~/data/i18n'
-import type { PlayerState } from '~/types/game'
+import type { GameState, PlayerState } from '~/types/game'
 import { formatDH } from '~/utils/currency'
+import PropertyDeed from '~/components/properties/PropertyDeed.vue'
 import HintIcon from '~/components/ui/HintIcon.vue'
 import { Gavel, Building, Info } from 'lucide-vue-next'
 
 const props = defineProps<{
+  gameState: GameState
   spaceId: number
   player: PlayerState
   canAct: boolean
@@ -21,16 +23,17 @@ const emit = defineEmits<{
 
 const space = computed(() => BOARD_SPACES[props.spaceId]!)
 const char = computed(() => CHARACTERS[props.player.characterId])
-const groupMeta = computed(() =>
-  space.value.colorGroup ? COLOR_GROUP_META[space.value.colorGroup] : null,
-)
 const canAfford = computed(() => props.player.cash >= (space.value.price ?? 0))
 const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
 </script>
 
 <template>
   <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/75 backdrop-blur-sm">
-    <main class="w-full max-w-2xl rounded-t-xl sm:rounded-xl bg-dark-surface-container/95 backdrop-blur-md border-2 border-golden-yellow p-5 sm:p-6 shadow-2xl flex flex-col gap-5 max-h-[92vh] overflow-y-auto">
+    <main
+      role="dialog"
+      aria-modal="true"
+      class="w-full max-w-2xl rounded-t-xl sm:rounded-xl bg-dark-surface-container/95 backdrop-blur-md border-2 border-golden-yellow p-5 sm:p-6 shadow-2xl flex flex-col gap-5 max-h-[92vh] overflow-y-auto"
+    >
       <header class="flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-3">
           <img
@@ -58,35 +61,9 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
 
       <!-- Cream-White Collectible Title Deed -->
       <article class="rounded-xl bg-cream-white text-light-on-surface border-2 border-golden-yellow p-4 shadow-2xl grid grid-cols-1 sm:grid-cols-12 gap-4">
-        <div class="sm:col-span-6 flex flex-col gap-3">
-          <div
-            class="rounded-lg p-3 text-center shadow-md"
-            :class="groupMeta ? `${groupMeta.bgClass} ${groupMeta.textClass}` : 'bg-deep-navy text-cream-white'"
-          >
-            <span class="font-label text-label-sm uppercase tracking-wider block">
-              {{ groupMeta ? `${DARIJA.deed.titleDeed} · ${groupMeta.label}` : space.type.toUpperCase() }}
-            </span>
-            <h3 class="font-headline text-headline-lg leading-tight">{{ space.name }}</h3>
-          </div>
+        <PropertyDeed :space="space" :game-state="gameState" class="sm:col-span-6 overflow-hidden rounded-lg border border-light-outline-variant" />
 
-          <div class="relative rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low aspect-[16/10] flex items-center justify-center">
-            <img
-              :src="space.image || '/images/city_isometric_center.jpg'"
-              :alt="space.name"
-              class="w-full h-full object-cover"
-            />
-            <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-deep-navy/90 text-golden-yellow font-mono text-mono-md tabular-nums">
-              {{ formatDH(space.price ?? 0) }}
-            </span>
-          </div>
-
-          <div class="flex items-center justify-between px-3 py-2 rounded-md bg-light-surface-container text-light-on-surface">
-            <span class="font-label text-label-sm">{{ DARIJA.deed.mortgagePrice }}</span>
-            <span class="font-mono text-mono-md tabular-nums">{{ formatDH(space.mortgageValue ?? 0) }}</span>
-          </div>
-        </div>
-
-        <div class="sm:col-span-6 flex flex-col justify-between gap-2 bg-light-surface-container-low rounded-lg p-3.5 border border-light-outline-variant">
+        <div class="sm:col-span-6 self-start flex flex-col gap-3 bg-light-surface-container-low rounded-lg p-3.5 border border-light-outline-variant">
           <div class="flex items-center justify-between pb-2 border-b border-light-outline-variant">
             <div class="flex items-center gap-1.5">
               <span class="font-title text-title-md text-light-on-surface">{{ DARIJA.gameplay.rent }}</span>
@@ -129,15 +106,7 @@ const cashAfter = computed(() => props.player.cash - (space.value.price ?? 0))
             {{ space.description }}
           </div>
 
-          <div
-            v-if="space.houseCost"
-            class="flex items-center justify-between pt-2 border-t border-light-outline-variant text-light-on-surface-variant"
-          >
-            <span class="font-label text-label-sm">{{ DARIJA.deed.housePrice }} / {{ DARIJA.deed.hotelPrice }}</span>
-            <span class="font-mono text-mono-md text-light-on-surface tabular-nums">
-              {{ formatDH(space.houseCost) }}
-            </span>
-          </div>
+
         </div>
       </article>
 

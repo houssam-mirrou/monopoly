@@ -1,11 +1,17 @@
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { CentralizedAnimationManager } from '~/animations/animationManager'
+import { animationPresentation } from '~/animations/animationState'
+import { BOARD_SPACES } from '~/data/board'
 import { CHARACTERS, CHARACTER_LIST } from '~/data/characters'
 import { TOKEN_LIST } from '~/data/tokens'
 import { applyAction, createNewGame } from '~/engine/gameEngine'
 import {
   getSpaceCenterWorld,
+  getHousePlotWorldPosition,
+  getBuildingModelPath,
   getTokenFacingYaw,
   getTokenSlotWorldPosition,
   supportsWebGL,
@@ -19,6 +25,20 @@ import { audioService } from '~/services/audio.service'
 import type { CharacterId } from '~/types/game'
 
 describe('Empire City v2 Upgrade — 8 Players, 12 Characters/GLBs, 3D Math, Step Movement, Police & Audio', () => {
+  it('ships distinct local artwork for every purchasable space', () => {
+    const properties = BOARD_SPACES.filter((space) => space.price !== undefined)
+    expect(properties).toHaveLength(28)
+    const images = properties.map((space) => {
+      expect(space.image, space.name).toMatch(/^\/images\//)
+      const art = fs.readFileSync(path.join(process.cwd(), 'public', space.image!))
+      const thumbnail = path.join(process.cwd(), 'public/images/properties/thumbnails', `${path.parse(space.image!).name}.webp`)
+      expect(fs.existsSync(thumbnail), space.name).toBe(true)
+      expect(art.length, space.name).toBeGreaterThan(1000)
+      return createHash('sha256').update(art).digest('hex')
+    })
+    expect(new Set(images).size).toBe(properties.length)
+  })
+
   it('provides 12 unique characters, 12 unique tokens, valid local portraits, 16 GLB models, and audio WAV files', () => {
     expect(CHARACTER_LIST).toHaveLength(12)
     expect(TOKEN_LIST).toHaveLength(12)
@@ -276,4 +296,177 @@ describe('Empire City v2 Upgrade — 8 Players, 12 Characters/GLBs, 3D Math, Ste
     expect(unmutedSnap.effectiveGameplaySfxVolume).toBeCloseTo(0.72, 4)
     expect(unmutedSnap.effectiveUiSfxVolume).toBeCloseTo(0.54, 4)
   })
+
+  it('keeps visual position on origin tile during dice roll and reconciles on completion or skip', async () => {
+    const mgr = new CentralizedAnimationManager()
+    mgr.reset()
+
+    const g0 = createNewGame({
+      mode: 'local',
+      rules: { auctionOnDecline: false },
+      players: [
+        { name: 'Alice', characterId: CHARACTER_LIST[0]!.id, isAI: false },
+        { name: 'Bob', characterId: CHARACTER_LIST[1]!.id, isAI: false },
+      ],
+    })
+    const p0 = g0.players[0]!
+    mgr.seedInitialState(g0)
+
+    expect(animationPresentation.visualPositions[p0.id]).toEqual({ position: 0, inJail: false })
+
+    const rollRes = applyAction(g0, {
+      actionId: 'act_roll_5',
+      playerId: p0.id,
+      gameId: g0.gameId,
+      expectedStateVersion: g0.stateVersion,
+      payload: { type: 'ROLL_DICE', dice: [2, 3] },
+    })
+    expect(rollRes.accepted).toBe(true)
+    // Authoritative position updates immediately to 5
+    expect(rollRes.state.players[0]!.position).toBe(5)
+
+    // Enqueue with full animations active
+    mgr.syncAndEnqueue(rollRes.state, {
+      durationScale: 1,
+      diceAnimations: true,
+      movementAnimations: true,
+      specialEventAnimations: true,
+      skipCinematics: false,
+      reducedMotion: false,
+    })
+
+    // Immediately while dice are rolling, visual position MUST still be 0 (never teleported to 5!)
+    expect(animationPresentation.isAnimating).toBe(true)
+    expect(animationPresentation.diceRolling).toBe(true)
+    expect(animationPresentation.visualPositions[p0.id]).toEqual({ position: 0, inJail: false })
+    expect(animationPresentation.displayedDice).toBeNull()
+    expect(mgr.buildVisualState(rollRes.state).players[0]!.position).toBe(0)
+
+    // Explicit cancel / skip reconciles visual position and displayed dice immediately
+    mgr.skipAll()
+    expect(animationPresentation.isAnimating).toBe(false)
+    expect(animationPresentation.diceRolling).toBe(false)
+    expect(animationPresentation.visualPositions[p0.id]).toEqual({ position: 5, inJail: false })
+    expect(animationPresentation.displayedDice).toEqual({ die1: 2, die2: 3 })
+
+    // Re-enqueuing the same state does NOT replay seen movement events
+    mgr.syncAndEnqueue(rollRes.state, {
+      durationScale: 1,
+      diceAnimations: true,
+      movementAnimations: true,
+      specialEventAnimations: true,
+      skipCinematics: false,
+      reducedMotion: false,
+    })
+    expect(animationPresentation.isAnimating).toBe(false)
+
+    // Disabled animations snap cleanly on subsequent move (decline -> end turn -> roll)
+    const decRes = applyAction(rollRes.state, {
+      actionId: 'act_dec_5',
+      playerId: p0.id,
+      gameId: rollRes.state.gameId,
+      expectedStateVersion: rollRes.state.stateVersion,
+      payload: { type: 'DECLINE_PROPERTY', spaceId: 5 },
+    })
+    const endRes = applyAction(decRes.state, {
+      actionId: 'act_end_turn',
+      playerId: p0.id,
+      gameId: decRes.state.gameId,
+      expectedStateVersion: decRes.state.stateVersion,
+      payload: { type: 'END_TURN' },
+    })
+    const rollRes3 = applyAction(endRes.state, {
+      actionId: 'act_roll_b',
+      playerId: endRes.state.players[1]!.id,
+      gameId: endRes.state.gameId,
+      expectedStateVersion: endRes.state.stateVersion,
+      payload: { type: 'ROLL_DICE', dice: [1, 4] },
+    })
+    expect(rollRes3.accepted).toBe(true)
+    mgr.syncAndEnqueue(rollRes3.state, {
+      durationScale: 1,
+      diceAnimations: false,
+      movementAnimations: false,
+      specialEventAnimations: false,
+      skipCinematics: true,
+      reducedMotion: true,
+    })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(animationPresentation.visualPositions[rollRes3.state.players[1]!.id]).toEqual({
+      position: 5,
+      inJail: false,
+    })
+    expect(animationPresentation.displayedDice).toEqual({ die1: 1, die2: 4 })
+    mgr.reset()
+  })
+  it('leaves four separate house plots inside the board perimeter on every side', () => {
+    expect(getBuildingModelPath(false)).toBe('/models/buildings/house.glb')
+    expect(getBuildingModelPath(true)).toBe('/models/buildings/hotel.glb')
+    for (const space of [1, 11, 21, 31]) {
+      const tile = getSpaceCenterWorld(space)
+      const tokenSlot = getTokenSlotWorldPosition(space, 0, 1)
+      const plots = Array.from({ length: 4 }, (_, index) => getHousePlotWorldPosition(space, index, false))
+      for (const [index, plot] of plots.entries()) {
+        expect(Math.hypot(plot.x, plot.z)).toBeLessThan(Math.hypot(tile.x, tile.z))
+        expect(Math.hypot(plot.x - tokenSlot.x, plot.z - tokenSlot.z)).toBeGreaterThan(0.65)
+        if (index > 0) {
+          const previous = plots[index - 1]!
+          expect(Math.hypot(plot.x - previous.x, plot.z - previous.z)).toBeCloseTo(0.23)
+        }
+      }
+      const hotel = getHousePlotWorldPosition(space, 0, true)
+      expect(hotel.x).toBeCloseTo((plots[0]!.x + plots[3]!.x) / 2)
+      expect(hotel.z).toBeCloseTo((plots[0]!.z + plots[3]!.z) / 2)
+    }
+  })
+
+  it('drops the queued walk and arrest when a host snapshot arrives in a hidden tab', async () => {
+    const manager = new CentralizedAnimationManager()
+    const origin = createNewGame({
+      mode: 'local',
+      players: [
+        { name: 'Nadia', characterId: CHARACTER_LIST[0]!.id, isAI: false },
+        { name: 'Youssef', characterId: CHARACTER_LIST[1]!.id, isAI: false },
+      ],
+    })
+    const player = origin.players[0]!
+    player.position = 27
+    manager.seedInitialState(origin)
+
+    const result = applyAction(origin, {
+      actionId: 'roll_into_arrest',
+      playerId: player.id,
+      gameId: origin.gameId,
+      expectedStateVersion: origin.stateVersion,
+      payload: { type: 'ROLL_DICE', dice: [1, 2] },
+    })
+    expect(result.accepted).toBe(true)
+    const opts = {
+      durationScale: 1, diceAnimations: true, movementAnimations: true,
+      specialEventAnimations: true, skipCinematics: false, reducedMotion: false,
+    }
+
+    try {
+      manager.syncAndEnqueue(result.state, opts)
+      expect(animationPresentation.visualPositions[player.id]).toEqual({ position: 27, inJail: false })
+      expect(animationPresentation.diceRolling).toBe(true)
+
+      vi.stubGlobal('document', { hidden: true })
+      manager.syncAndEnqueue(result.state, opts)
+      expect(animationPresentation.isAnimating).toBe(false)
+      expect(animationPresentation.diceRolling).toBe(false)
+      expect(animationPresentation.visualPositions[player.id]).toEqual({ position: 10, inJail: true })
+
+      vi.unstubAllGlobals()
+      manager.syncAndEnqueue(result.state, opts)
+      await Promise.resolve()
+      expect(animationPresentation.policeAlert).toBeNull()
+      expect(animationPresentation.isAnimating).toBe(false)
+      expect(animationPresentation.visualPositions[player.id]).toEqual({ position: 10, inJail: true })
+    } finally {
+      vi.unstubAllGlobals()
+      manager.reset()
+    }
+  })
+
 })

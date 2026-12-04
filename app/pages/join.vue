@@ -71,7 +71,7 @@ async function handleJoin(lateMode?: 'play' | 'spectate') {
 </script>
 
 <template>
-  <div class="min-h-screen w-full flex items-center justify-center p-4 sm:p-8 bg-gradient-to-br from-dark-surface-container-lowest via-deep-navy to-dark-surface-container-low">
+  <div class="min-h-screen w-full flex items-center justify-center p-4 sm:p-8 moroccan-stage">
     <main class="w-full max-w-lg rounded-xl bg-dark-surface-container/95 border-2 border-golden-yellow p-6 sm:p-8 shadow-2xl flex flex-col gap-5">
       <header class="flex items-center gap-3">
         <NuxtLink

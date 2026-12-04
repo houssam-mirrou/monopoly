@@ -7,6 +7,7 @@ export class CameraController {
   private shakeIntensity = 0
   private shakeTime = 0
   private cameraMode: 'isometric' | 'topdown' = 'isometric'
+  private currentZOffset = 0.65
   private lookTarget = new THREE.Vector3(0, 0, 0)
 
   constructor() {
@@ -33,6 +34,9 @@ export class CameraController {
 
   public update(dt: number): void {
     const targetZOffset = this.cameraMode === 'isometric' ? 0.65 : 0.001
+    const smooth = 1 - Math.exp(-8 * Math.min(0.1, dt))
+    this.currentZOffset += (targetZOffset - this.currentZOffset) * smooth
+
     let sx = 0
     let sy = 0
     if (this.shakeTime > 0) {
@@ -42,7 +46,7 @@ export class CameraController {
       if (this.shakeTime === 0) this.shakeIntensity = 0
     }
 
-    this.camera.position.set(sx, this.baseDistance, targetZOffset + sy)
+    this.camera.position.set(sx, this.baseDistance, this.currentZOffset + sy)
     this.camera.lookAt(0, 0, 0)
   }
 }
