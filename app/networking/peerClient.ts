@@ -1,9 +1,10 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs'
+import { z } from 'zod'
 import type { NetworkMessage } from '~/networking/protocol'
 import { parseNetworkMessage } from '~/networking/validation'
 
 export interface IceServerConfig {
-  urls: string
+  urls: string | string[]
   username?: string
   credential?: string
 }
@@ -18,16 +19,48 @@ const DEFAULT_ICE_SERVERS: IceServerConfig[] = [
   { urls: 'stun:stun1.l.google.com:19302' },
 ]
 
-export function createPeerInstance(
+const relayResponse = z.object({
+  iceServers: z.array(z.object({
+    urls: z.union([z.string(), z.array(z.string()).min(1)]),
+    username: z.string().min(1),
+    credential: z.string().min(1),
+  })).min(1),
+})
+
+async function getIceServers(customServers?: IceServerConfig[]): Promise<IceServerConfig[]> {
+  if (customServers?.length) return customServers
+
+  const endpoint = import.meta.env.VITE_WEBRTC_ICE_URL?.trim()
+  if (!endpoint) return DEFAULT_ICE_SERVERS
+
+  try {
+    const response = await fetch(endpoint, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    })
+    if (!response.ok) throw new Error('Relay credential request failed')
+
+    const { iceServers } = relayResponse.parse(await response.json())
+    const relayServers = iceServers.map((server) => ({
+      ...server,
+      urls: (typeof server.urls === 'string' ? [server.urls] : server.urls)
+        .filter((url) => /^turns?:[^\s]+$/i.test(url)),
+    })).filter((server) => server.urls.length > 0)
+
+    if (!relayServers.length) throw new Error('Relay credential response had no TURN servers')
+    return [...DEFAULT_ICE_SERVERS, ...relayServers]
+  } catch {
+    console.warn('WebRTC relay unavailable. Trying a direct connection.')
+    return DEFAULT_ICE_SERVERS
+  }
+}
+
+export async function createPeerInstance(
   desiredId?: string,
   options?: PeerClientOptions,
 ): Promise<{ peer: Peer; id: string }> {
+  const iceServers = await getIceServers(options?.iceServers)
   return new Promise((resolve, reject) => {
-    const iceServers =
-      options?.iceServers && options.iceServers.length > 0
-        ? options.iceServers
-        : DEFAULT_ICE_SERVERS
-
     const peerConfig: PeerOptions = {
       debug: options?.debug ?? 0,
       config: {

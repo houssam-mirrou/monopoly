@@ -90,6 +90,7 @@ npm run test:e2e
 
 - **Symmetric NATs / Corporate Firewalls**: Peer-to-peer WebRTC uses Google STUN servers (`stun:stun.l.google.com:19302`) by default. Strict enterprise/carrier NATs may block direct P2P hole-punching unless a TURN relay is provided.
 - **Optional TURN Relay**: Open **Settings -> Optional TURN Relay (WebRTC)** to supply your own `turn:` URL, username, and credential (persisted locally in your browser).
+- **Deployment-Wide TURN**: `VITE_WEBRTC_ICE_URL` points to a browser-accessible HTTPS endpoint that issues short-lived ICE credentials as `{ "iceServers": [{ "urls": ["turns:relay.example.com:443?transport=tcp"], "username": "...", "credential": "..." }] }`. The static build includes only the endpoint URL. Keep provider keys on the credential issuer. For cross-origin endpoints, allow the game's deployed origin. Both peers fetch credentials when connecting and preserve direct connections where available. Locally saved TURN settings take precedence.
 - **Host Dependency**: If the Host closes their browser permanently, the room ends and guests are notified that the room is unavailable.
 
 ---
